@@ -7,8 +7,9 @@ export interface StoredPasscodeHash {
   hash: string;
 }
 
-interface SessionRecord {
-  expiresAt: number;
+interface SessionPayload {
+  exp: number;
+  jti: string;
 }
 
 interface RateLimitEntry {
@@ -20,8 +21,53 @@ const SESSION_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 const RATE_WINDOW_MS = 10 * 60 * 1000; // 10 minutes
 const MAX_FAILED_ATTEMPTS = 10;
 
-const sessions = new Map<string, SessionRecord>();
+const EPHEMERAL_FALLBACK_KEY = crypto.randomBytes(32);
+const revokedTokenIds = new Set<string>();
 const failedAttempts = new Map<string, RateLimitEntry>();
+
+/**
+ * Derives a stable HMAC signing key from server env vars so sessions remain valid
+ * across serverless cold starts (e.g. on Vercel), with a secure random in-memory
+ * fallback for local preview when env vars are unset.
+ */
+function getSigningKey(env: NodeJS.ProcessEnv = process.env): Buffer {
+  const explicit = (env.SESSION_SECRET ?? '').trim();
+  if (explicit) {
+    return crypto.createHash('sha256').update(`session:${explicit}`).digest();
+  }
+  const serverSecret = (
+    env.SUPABASE_SECRET_KEY ||
+    env.SUPABASE_SERVICE_ROLE_KEY ||
+    env.ADMIN_PASSCODE ||
+    ''
+  ).trim();
+  if (serverSecret) {
+    return crypto
+      .createHmac('sha256', serverSecret)
+      .update('froshga-admin-session-key-v1')
+      .digest();
+  }
+  return EPHEMERAL_FALLBACK_KEY;
+}
+
+function toBase64Url(input: Buffer | string): string {
+  return Buffer.from(input)
+    .toString('base64')
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/g, '');
+}
+
+function fromBase64Url(input: string): Buffer {
+  const padded = input.replace(/-/g, '+').replace(/_/g, '/');
+  const padLen = (4 - (padded.length % 4)) % 4;
+  return Buffer.from(padded + '='.repeat(padLen), 'base64');
+}
+
+function signPayload(encodedPayload: string, key: Buffer): string {
+  const digest = crypto.createHmac('sha256', key).update(encodedPayload).digest();
+  return toBase64Url(digest);
+}
 
 /**
  * Hashes a normalized passcode with a random 16-byte salt using scrypt.
@@ -63,15 +109,58 @@ export function verifyEnvPasscode(rawPasscode: string, envPasscode: string): boo
   return crypto.timingSafeEqual(a, b);
 }
 
-export function createSessionToken(): string {
-  const token = crypto.randomBytes(32).toString('hex');
-  sessions.set(token, { expiresAt: Date.now() + SESSION_TTL_MS });
-  return token;
+/**
+ * Creates a stateless HMAC-SHA256 signed Bearer token valid for 24 hours.
+ */
+export function createSessionToken(
+  env: NodeJS.ProcessEnv = process.env,
+  nowMs: number = Date.now(),
+): string {
+  const payload: SessionPayload = {
+    exp: nowMs + SESSION_TTL_MS,
+    jti: crypto.randomBytes(16).toString('hex'),
+  };
+  const encodedPayload = toBase64Url(JSON.stringify(payload));
+  const signature = signPayload(encodedPayload, getSigningKey(env));
+  return `${encodedPayload}.${signature}`;
 }
 
-export function revokeSessionToken(token: string): void {
-  if (token) {
-    sessions.delete(token);
+function parseVerifiedPayload(
+  token: string | null,
+  env: NodeJS.ProcessEnv = process.env,
+): SessionPayload | null {
+  if (!token || typeof token !== 'string') {
+    return null;
+  }
+  const parts = token.split('.');
+  if (parts.length !== 2) {
+    return null;
+  }
+  const [encodedPayload, signature] = parts;
+  if (!encodedPayload || !signature) {
+    return null;
+  }
+  const expectedSig = signPayload(encodedPayload, getSigningKey(env));
+  const sigBuf = Buffer.from(signature);
+  const expectedBuf = Buffer.from(expectedSig);
+  if (sigBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(sigBuf, expectedBuf)) {
+    return null;
+  }
+  try {
+    const payload = JSON.parse(fromBase64Url(encodedPayload).toString('utf8')) as Partial<SessionPayload>;
+    if (typeof payload.exp !== 'number' || typeof payload.jti !== 'string') {
+      return null;
+    }
+    return { exp: payload.exp, jti: payload.jti };
+  } catch {
+    return null;
+  }
+}
+
+export function revokeSessionToken(token: string, env: NodeJS.ProcessEnv = process.env): void {
+  const payload = parseVerifiedPayload(token, env);
+  if (payload) {
+    revokedTokenIds.add(payload.jti);
   }
 }
 
@@ -84,16 +173,19 @@ export function extractBearerToken(req: Request): string | null {
   return match ? match[1] : null;
 }
 
-export function isValidSession(token: string | null): boolean {
-  if (!token) {
+export function isValidSession(
+  token: string | null,
+  env: NodeJS.ProcessEnv = process.env,
+  nowMs: number = Date.now(),
+): boolean {
+  const payload = parseVerifiedPayload(token, env);
+  if (!payload) {
     return false;
   }
-  const record = sessions.get(token);
-  if (!record) {
+  if (nowMs > payload.exp) {
     return false;
   }
-  if (Date.now() > record.expiresAt) {
-    sessions.delete(token);
+  if (revokedTokenIds.has(payload.jti)) {
     return false;
   }
   return true;

@@ -10,6 +10,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import type { ProductItem } from '../types';
+import { prepareImageForUpload } from '../lib/imageCompress';
 import { isValidImageUrl, moveItem, toKurdishDigits } from '../lib/passcode';
 import { ProductImage } from './ProductImage';
 
@@ -22,22 +23,7 @@ interface AdminPanelProps {
   onSessionExpired: () => void;
 }
 
-const MAX_FILE_SIZE_BYTES = 8 * 1024 * 1024; // 8 MB
-
-function readFileAsDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        resolve(reader.result);
-      } else {
-        reject(new Error('Invalid file data'));
-      }
-    };
-    reader.onerror = () => reject(new Error('Failed to read file'));
-    reader.readAsDataURL(file);
-  });
-}
+const MAX_FILE_SIZE_BYTES = 12 * 1024 * 1024; // 12 MB pre-compression
 
 export function AdminPanel({
   token,
@@ -79,12 +65,12 @@ export function AdminPanel({
         continue;
       }
       if (file.size > MAX_FILE_SIZE_BYTES) {
-        lastError = 'قەبارەی هەر وێنەیەک نابێت لە ٨ مێگابایت زیاتر بێت.';
+        lastError = 'قەبارەی هەر وێنەیەک نابێت لە ١٢ مێگابایت زیاتر بێت.';
         continue;
       }
 
       try {
-        const dataUrl = await readFileAsDataUrl(file);
+        const dataUrl = await prepareImageForUpload(file);
         const response = await fetch('/api/admin/products/upload', {
           method: 'POST',
           headers: authHeaders,
