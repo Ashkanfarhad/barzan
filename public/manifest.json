@@ -1,0 +1,20 @@
+{
+  "name": "فرۆشگای بیناسازی",
+  "short_name": "بیناسازی",
+  "description": "کەتەلۆگی سپی و سادەی کاڵاکانی بیناسازی.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "dir": "rtl",
+  "lang": "ckb",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "فرۆشگای بیناسازی",
+  "description": "کەتەلۆگی سپی و سادەی کاڵاکانی بیناسازی لەگەڵ بەشی ئەدمین بۆ زیادکردنی وێنەی کاڵاکان.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
