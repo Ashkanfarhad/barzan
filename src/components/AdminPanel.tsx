@@ -442,7 +442,7 @@ export function AdminPanel({
           </div>
 
           <div className="flex flex-col items-center gap-5 rounded-2xl border border-[#ede8df] bg-white p-5 sm:flex-row sm:items-center sm:gap-6">
-            <div className="relative h-[136px] w-[240px] shrink-0 p-[4px]">
+            <div className="relative h-[164px] w-[296px] max-w-full shrink-0 p-[4px]">
               <span
                 aria-hidden="true"
                 className="pointer-events-none absolute right-0 top-0 h-4 w-4 rounded-tr-[13px] border-r-[1.5px] border-t-[1.5px] border-[#966f38]/75"
@@ -461,12 +461,20 @@ export function AdminPanel({
               />
               <div className="logo-bronze-frame h-full w-full rounded-[20px] p-[3px]">
                 <div className="h-full w-full rounded-[17px] bg-[#fffdfa] p-[3.5px] shadow-[inset_0_1px_3px_rgba(142,102,48,0.16)]">
-                  <div className="h-full w-full overflow-hidden rounded-[13.5px] bg-[#f8f5f0] ring-1 ring-inset ring-[#b58a4d]/45">
+                  <div
+                    className={`h-full w-full overflow-hidden rounded-[13.5px] ring-1 ring-inset ring-[#b58a4d]/45 ${
+                      activeLogoUrl ? 'bg-white p-1.5' : 'bg-[#f8f5f0]'
+                    }`}
+                  >
                     <img
                       src={activeLogoUrl || defaultLogoUrl}
                       alt="پێشبینینی لۆگۆ"
                       referrerPolicy="no-referrer"
-                      className="h-full w-full object-cover object-center"
+                      className={`h-full w-full ${
+                        activeLogoUrl
+                          ? 'object-contain object-center'
+                          : 'object-cover object-center'
+                      }`}
                     />
                   </div>
                 </div>

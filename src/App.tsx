@@ -205,30 +205,34 @@ export default function App() {
       {/* Soft warm ivory top wash with slightly larger bronze-framed square logo at top-right */}
       <div className="app-top-wash">
         <header className="pt-safe sticky top-0 z-30">
-          <div className="mx-auto grid max-w-6xl grid-cols-[132px_1fr_44px] items-center gap-2 px-3 py-3 sm:grid-cols-[216px_1fr_216px] sm:gap-4 sm:px-8 sm:py-4 lg:grid-cols-[258px_1fr_258px]">
+          <div className="mx-auto grid max-w-6xl grid-cols-[154px_1fr_44px] items-center gap-2 px-3 py-3 sm:grid-cols-[240px_1fr_52px] sm:gap-4 sm:px-8 sm:py-4 lg:grid-cols-[316px_1fr_316px]">
             {/* Top-right (RTL start) wider & taller luxury bronze-framed showroom logo */}
-            <div className="relative h-[96px] w-[132px] shrink-0 p-[3px] sm:h-[132px] sm:w-[216px] sm:p-[4px] lg:h-[144px] lg:w-[258px]">
+            <div className="relative h-[112px] w-[154px] shrink-0 p-[3px] sm:h-[152px] sm:w-[240px] sm:p-[4px] lg:h-[172px] lg:w-[316px]">
               {/* Delicate architectural corner accents */}
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute right-0 top-0 h-3 w-3 rounded-tr-[10px] border-r-[1.5px] border-t-[1.5px] border-[#966f38]/75 sm:h-4 sm:w-4 sm:rounded-tr-[13px]"
+                className="pointer-events-none absolute right-0 top-0 h-3.5 w-3.5 rounded-tr-[11px] border-r-[1.5px] border-t-[1.5px] border-[#966f38]/75 sm:h-4 sm:w-4 sm:rounded-tr-[13px]"
               />
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute left-0 top-0 h-3 w-3 rounded-tl-[10px] border-l-[1.5px] border-t-[1.5px] border-[#966f38]/75 sm:h-4 sm:w-4 sm:rounded-tl-[13px]"
+                className="pointer-events-none absolute left-0 top-0 h-3.5 w-3.5 rounded-tl-[11px] border-l-[1.5px] border-t-[1.5px] border-[#966f38]/75 sm:h-4 sm:w-4 sm:rounded-tl-[13px]"
               />
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute bottom-0 right-0 h-3 w-3 rounded-br-[10px] border-b-[1.5px] border-r-[1.5px] border-[#966f38]/75 sm:h-4 sm:w-4 sm:rounded-br-[13px]"
+                className="pointer-events-none absolute bottom-0 right-0 h-3.5 w-3.5 rounded-br-[11px] border-b-[1.5px] border-r-[1.5px] border-[#966f38]/75 sm:h-4 sm:w-4 sm:rounded-br-[13px]"
               />
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute bottom-0 left-0 h-3 w-3 rounded-bl-[10px] border-b-[1.5px] border-l-[1.5px] border-[#966f38]/75 sm:h-4 sm:w-4 sm:rounded-bl-[13px]"
+                className="pointer-events-none absolute bottom-0 left-0 h-3.5 w-3.5 rounded-bl-[11px] border-b-[1.5px] border-l-[1.5px] border-[#966f38]/75 sm:h-4 sm:w-4 sm:rounded-bl-[13px]"
               />
 
               <div className="logo-bronze-frame h-full w-full rounded-[16px] p-[2.5px] sm:rounded-[20px] sm:p-[3px]">
                 <div className="h-full w-full rounded-[13.5px] bg-[#fffdfa] p-[2.5px] shadow-[inset_0_1px_3px_rgba(142,102,48,0.16)] sm:rounded-[17px] sm:p-[3.5px]">
-                  <div className="h-full w-full overflow-hidden rounded-[11px] bg-[#f8f5f0] ring-1 ring-inset ring-[#b58a4d]/45 sm:rounded-[13.5px]">
+                  <div
+                    className={`h-full w-full overflow-hidden rounded-[11px] ring-1 ring-inset ring-[#b58a4d]/45 sm:rounded-[13.5px] ${
+                      !bannerFailed && customLogoUrl ? 'bg-white p-1 sm:p-1.5' : 'bg-[#f8f5f0]'
+                    }`}
+                  >
                     <img
                       src={headerSquareSrc}
                       alt="پێشانگای ئاشتی"
@@ -239,7 +243,11 @@ export default function App() {
                           setBannerFailed(true);
                         }
                       }}
-                      className="h-full w-full object-cover object-center"
+                      className={`h-full w-full ${
+                        !bannerFailed && customLogoUrl
+                          ? 'object-contain object-center'
+                          : 'object-cover object-center'
+                      }`}
                     />
                   </div>
                 </div>
@@ -247,7 +255,7 @@ export default function App() {
             </div>
 
             <div className="flex justify-center">
-              <h1 className="inline-flex max-w-full items-center justify-center truncate whitespace-nowrap rounded-full border-[1.5px] border-[#b58a4d] bg-gradient-to-b from-[#fffdfa] to-[#f7f1e6] px-3.5 py-1.5 text-[15px] font-semibold tracking-tight text-[#14212d] shadow-[0_2px_12px_-2px_rgba(181,138,77,0.22)] sm:px-6 sm:text-[19px]">
+              <h1 className="inline-flex max-w-full items-center justify-center truncate whitespace-nowrap rounded-full border-[1.5px] border-[#b58a4d] bg-gradient-to-b from-[#fffdfa] to-[#f7f1e6] px-3 py-1.5 text-[14px] font-semibold tracking-tight text-[#14212d] shadow-[0_2px_12px_-2px_rgba(181,138,77,0.22)] sm:px-6 sm:text-[19px]">
                 پێشانگای ئاشتی
               </h1>
             </div>
