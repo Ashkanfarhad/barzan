@@ -2,12 +2,13 @@ import { useCallback, useEffect, useState } from 'react';
 import { Lock, MessageCircle, Phone, X } from 'lucide-react';
 import type { AdminStatus, BrandingInfo, ContactInfo, ProductItem } from './types';
 import { buildTelHref, buildWhatsAppHref } from './lib/passcode';
-import starterCoverBanner from './assets/images/showroom_cover_banner_1798294191407.jpg';
 import { BrandLogo } from './components/BrandLogo';
 import { ProductImage } from './components/ProductImage';
 import { Lightbox } from './components/Lightbox';
 import { AdminGate } from './components/AdminGate';
 import { AdminPanel } from './components/AdminPanel';
+
+const DEFAULT_LOGO_IMAGE = '/assets/aistudio/photo_2026-12-26_17-04-15_281575c9.jpg';
 
 type ViewMode = 'catalog' | 'admin';
 
@@ -137,7 +138,7 @@ export default function App() {
           products={products}
           contact={contact}
           branding={branding}
-          defaultLogoUrl={starterCoverBanner}
+          defaultLogoUrl={DEFAULT_LOGO_IMAGE}
           onProductsChange={setProducts}
           onContactChange={setContact}
           onBrandingChange={(next) => {
@@ -198,16 +199,16 @@ export default function App() {
   }
 
   const customLogoUrl = branding.logoUrl || branding.bannerUrl;
-  const headerSquareSrc = !bannerFailed && customLogoUrl ? customLogoUrl : starterCoverBanner;
+  const headerLogoSrc = !bannerFailed && customLogoUrl ? customLogoUrl : DEFAULT_LOGO_IMAGE;
 
   return (
     <div className="flex min-h-screen flex-col bg-white text-[#14212d]">
-      {/* Soft warm ivory top wash with slightly larger bronze-framed square logo at top-right */}
+      {/* Soft warm ivory top wash with exact 4:3 luxury bronze-framed storefront photo */}
       <div className="app-top-wash">
         <header className="pt-safe sticky top-0 z-30">
-          <div className="mx-auto grid max-w-6xl grid-cols-[154px_1fr_44px] items-center gap-2 px-3 py-3 sm:grid-cols-[240px_1fr_52px] sm:gap-4 sm:px-8 sm:py-4 lg:grid-cols-[316px_1fr_316px]">
-            {/* Top-right (RTL start) wider & taller luxury bronze-framed showroom logo */}
-            <div className="relative h-[112px] w-[154px] shrink-0 p-[3px] sm:h-[152px] sm:w-[240px] sm:p-[4px] lg:h-[172px] lg:w-[316px]">
+          <div className="mx-auto grid max-w-6xl grid-cols-[164px_1fr_44px] items-center gap-2 px-3 py-3 sm:grid-cols-[228px_1fr_52px] sm:gap-4 sm:px-8 sm:py-4 lg:grid-cols-[280px_1fr_280px]">
+            {/* Top-right (RTL start) exact 4:3 bronze-framed photo — zero crop, zero empty gap */}
+            <div className="relative w-[164px] shrink-0 p-[3px] sm:w-[228px] sm:p-[4px] lg:w-[280px]">
               {/* Delicate architectural corner accents */}
               <span
                 aria-hidden="true"
@@ -226,36 +227,26 @@ export default function App() {
                 className="pointer-events-none absolute bottom-0 left-0 h-3.5 w-3.5 rounded-bl-[11px] border-b-[1.5px] border-l-[1.5px] border-[#966f38]/75 sm:h-4 sm:w-4 sm:rounded-bl-[13px]"
               />
 
-              <div className="logo-bronze-frame h-full w-full rounded-[16px] p-[2.5px] sm:rounded-[20px] sm:p-[3px]">
-                <div className="h-full w-full rounded-[13.5px] bg-[#fffdfa] p-[2.5px] shadow-[inset_0_1px_3px_rgba(142,102,48,0.16)] sm:rounded-[17px] sm:p-[3.5px]">
-                  <div
-                    className={`h-full w-full overflow-hidden rounded-[11px] ring-1 ring-inset ring-[#b58a4d]/45 sm:rounded-[13.5px] ${
-                      !bannerFailed && customLogoUrl ? 'bg-white p-1 sm:p-1.5' : 'bg-[#f8f5f0]'
-                    }`}
-                  >
-                    <img
-                      src={headerSquareSrc}
-                      alt="پێشانگای ئاشتی"
-                      referrerPolicy="no-referrer"
-                      loading="eager"
-                      onError={() => {
-                        if (!bannerFailed) {
-                          setBannerFailed(true);
-                        }
-                      }}
-                      className={`h-full w-full ${
-                        !bannerFailed && customLogoUrl
-                          ? 'object-contain object-center'
-                          : 'object-cover object-center'
-                      }`}
-                    />
-                  </div>
+              <div className="logo-bronze-frame w-full rounded-[15px] p-[2.5px] sm:rounded-[19px] sm:p-[3px]">
+                <div className="aspect-[4/3] w-full overflow-hidden rounded-[12.5px] bg-[#14212d]/5 sm:rounded-[16px]">
+                  <img
+                    src={headerLogoSrc}
+                    alt="پێشانگای ئاشتی"
+                    referrerPolicy="no-referrer"
+                    loading="eager"
+                    onError={() => {
+                      if (!bannerFailed) {
+                        setBannerFailed(true);
+                      }
+                    }}
+                    className="block h-full w-full object-cover object-center"
+                  />
                 </div>
               </div>
             </div>
 
             <div className="flex justify-center">
-              <h1 className="inline-flex max-w-full items-center justify-center truncate whitespace-nowrap rounded-full border-[1.5px] border-[#b58a4d] bg-gradient-to-b from-[#fffdfa] to-[#f7f1e6] px-3 py-1.5 text-[14px] font-semibold tracking-tight text-[#14212d] shadow-[0_2px_12px_-2px_rgba(181,138,77,0.22)] sm:px-6 sm:text-[19px]">
+              <h1 className="inline-flex max-w-full items-center justify-center truncate whitespace-nowrap rounded-full border-[1.5px] border-[#b58a4d] bg-gradient-to-b from-[#fffdfa] to-[#f7f1e6] px-2.5 py-1.5 text-[13.5px] font-semibold tracking-tight text-[#14212d] shadow-[0_2px_12px_-2px_rgba(181,138,77,0.22)] sm:px-6 sm:text-[19px]">
                 پێشانگای ئاشتی
               </h1>
             </div>
