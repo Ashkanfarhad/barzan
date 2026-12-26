@@ -2,17 +2,18 @@ import { useState, type FormEvent } from 'react';
 import { ArrowRight, Delete } from 'lucide-react';
 import type { AdminStatus } from '../types';
 import { isValidPasscodeFormat, normalizePasscode } from '../lib/passcode';
-import { BrandMark } from './BrandMark';
+import { BrandLogo } from './BrandLogo';
 
 interface AdminGateProps {
   status: AdminStatus;
+  logoUrl?: string;
   onAuthenticated: (token: string) => void;
   onBack: () => void;
 }
 
 const KEYPAD_KEYS = ['١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
 
-export function AdminGate({ status, onAuthenticated, onBack }: AdminGateProps) {
+export function AdminGate({ status, logoUrl, onAuthenticated, onBack }: AdminGateProps) {
   const [passcode, setPasscode] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -93,8 +94,8 @@ export function AdminGate({ status, onAuthenticated, onBack }: AdminGateProps) {
 
       <main className="mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-[360px] flex-col justify-center px-6 py-10">
         <div className="mb-8 flex flex-col items-center text-center">
-          <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#f8f5f0] text-[#14212d] ring-1 ring-inset ring-[#b58a4d]/25">
-            <BrandMark className="h-6 w-6" />
+          <div className="mb-4 flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl bg-white p-1.5 text-[#14212d] ring-1 ring-inset ring-[#b58a4d]/25 shadow-[0_4px_14px_-6px_rgba(142,102,48,0.2)]">
+            <BrandLogo logoUrl={logoUrl} iconClassName="h-6 w-6" />
           </div>
           <h1 className="text-2xl font-semibold tracking-tight text-[#14212d]">
             {isSetupMode ? 'دیاریکردنی کۆدی ئەدمین' : 'بەشی ئەدمین'}

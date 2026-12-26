@@ -4,24 +4,30 @@ import {
   ArrowRight,
   ChevronLeft,
   ChevronRight,
+  Image as ImageIcon,
   ImagePlus,
   Link2,
   LogOut,
   Phone,
+  RotateCcw,
   Trash2,
+  Upload,
 } from 'lucide-react';
-import type { ContactInfo, ProductItem } from '../types';
+import type { BrandingInfo, ContactInfo, ProductItem } from '../types';
 import { prepareImageForUpload } from '../lib/imageCompress';
 import { isValidImageUrl, moveItem, toKurdishDigits } from '../lib/passcode';
-import { BrandMark } from './BrandMark';
+import { BrandLogo } from './BrandLogo';
 import { ProductImage } from './ProductImage';
 
 interface AdminPanelProps {
   token: string;
   products: ProductItem[];
   contact: ContactInfo;
+  branding: BrandingInfo;
+  defaultLogoUrl: string;
   onProductsChange: (next: ProductItem[]) => void;
   onContactChange: (next: ContactInfo) => void;
+  onBrandingChange: (next: BrandingInfo) => void;
   onBack: () => void;
   onLogout: () => void;
   onSessionExpired: () => void;
@@ -33,13 +39,17 @@ export function AdminPanel({
   token,
   products,
   contact,
+  branding,
+  defaultLogoUrl,
   onProductsChange,
   onContactChange,
+  onBrandingChange,
   onBack,
   onLogout,
   onSessionExpired,
 }: AdminPanelProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const logoInputRef = useRef<HTMLInputElement | null>(null);
   const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [urlInput, setUrlInput] = useState('');
@@ -56,6 +66,13 @@ export function AdminPanel({
     type: 'error' | 'success';
     text: string;
   } | null>(null);
+  const [logoBusy, setLogoBusy] = useState(false);
+  const [logoFeedback, setLogoFeedback] = useState<{
+    type: 'error' | 'success';
+    text: string;
+  } | null>(null);
+
+  const activeLogoUrl = branding.logoUrl || branding.bannerUrl;
 
   const authHeaders = {
     'Content-Type': 'application/json',
@@ -272,15 +289,112 @@ export function AdminPanel({
     }
   };
 
+  const handleUploadLogo = async (fileList: FileList | null) => {
+    const file = fileList?.[0];
+    if (!file) return;
+    setLogoFeedback(null);
+
+    if (!file.type.startsWith('image/')) {
+      setLogoFeedback({ type: 'error', text: 'تکایە تەنها فایلی وێنە هەڵبژێرە.' });
+      return;
+    }
+    if (file.size > MAX_FILE_SIZE_BYTES) {
+      setLogoFeedback({
+        type: 'error',
+        text: 'قەبارەی وێنەکە نابێت لە ١٢ مێگابایت زیاتر بێت.',
+      });
+      return;
+    }
+
+    setLogoBusy(true);
+    try {
+      const dataUrl = await prepareImageForUpload(file, {
+        maxDimension: 800,
+        preserveTransparency: true,
+      });
+      const response = await fetch('/api/admin/branding/upload', {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({ kind: 'logo', dataUrl }),
+      });
+
+      if (response.status === 401) {
+        onSessionExpired();
+        return;
+      }
+
+      const data = (await response.json()) as { branding?: BrandingInfo; error?: string };
+      if (!response.ok || !data.branding) {
+        setLogoFeedback({
+          type: 'error',
+          text: data.error || 'نەتوانرا لۆگۆکە بار بکرێت.',
+        });
+        return;
+      }
+
+      onBrandingChange(data.branding);
+      setLogoFeedback({ type: 'success', text: 'لۆگۆکە بە سەرکەوتوویی دانرا.' });
+    } catch {
+      setLogoFeedback({ type: 'error', text: 'پەیوەندی بە سێرڤەرەوە نەکرا.' });
+    } finally {
+      if (logoInputRef.current) {
+        logoInputRef.current.value = '';
+      }
+      setLogoBusy(false);
+    }
+  };
+
+  const handleResetLogo = async () => {
+    setLogoFeedback(null);
+    setLogoBusy(true);
+    try {
+      let latest: BrandingInfo = branding;
+      const kinds: Array<'logo' | 'banner'> = [];
+      if (branding.logoUrl) kinds.push('logo');
+      if (branding.bannerUrl) kinds.push('banner');
+      if (kinds.length === 0) kinds.push('logo');
+
+      for (const kind of kinds) {
+        const response = await fetch(`/api/admin/branding/${kind}`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (response.status === 401) {
+          onSessionExpired();
+          return;
+        }
+        const data = (await response.json()) as { branding?: BrandingInfo; error?: string };
+        if (!response.ok || !data.branding) {
+          setLogoFeedback({
+            type: 'error',
+            text: data.error || 'نەتوانرا لۆگۆکە بگەڕێندرێتەوە.',
+          });
+          return;
+        }
+        latest = data.branding;
+      }
+
+      onBrandingChange(latest);
+      setLogoFeedback({
+        type: 'success',
+        text: 'لۆگۆ گەڕایەوە بۆ وێنە سەرەتاییەکە.',
+      });
+    } catch {
+      setLogoFeedback({ type: 'error', text: 'پەیوەندی بە سێرڤەرەوە نەکرا.' });
+    } finally {
+      setLogoBusy(false);
+    }
+  };
+
   return (
-    <div className="min-h-screen bg-white text-[#111111]">
-      <header className="pt-safe sticky top-0 z-20 border-b border-[#efefef] bg-white/95 backdrop-blur-md">
-        <div className="mx-auto grid h-16 max-w-6xl grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 sm:px-8">
+    <div className="min-h-screen bg-white text-[#14212d]">
+      <header className="pt-safe sticky top-0 z-20 bg-white/95 backdrop-blur-md">
+        <div className="mx-auto grid h-[68px] max-w-6xl grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 sm:px-8">
           <div className="flex justify-start">
             <button
               type="button"
               onClick={onBack}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3 text-sm font-medium text-[#111111] transition-colors hover:bg-[#f5f5f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111] whitespace-nowrap shrink-0"
+              className="inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap shrink-0 rounded-full px-3 text-sm font-medium text-[#14212d] transition-colors hover:bg-[#f8f5f0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b58a4d]"
             >
               <ArrowRight className="h-4.5 w-4.5 stroke-[1.75]" aria-hidden="true" />
               <span>گەڕانەوە</span>
@@ -288,8 +402,10 @@ export function AdminPanel({
           </div>
 
           <div className="flex items-center gap-2">
-            <BrandMark className="h-5 w-5 text-[#111111]" />
-            <span className="truncate text-base font-semibold tracking-tight text-[#111111] whitespace-nowrap shrink-0">
+            <div className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-xl bg-white p-0.5 ring-1 ring-inset ring-[#b58a4d]/25">
+              <BrandLogo logoUrl={activeLogoUrl} iconClassName="h-4.5 w-4.5" />
+            </div>
+            <span className="truncate whitespace-nowrap shrink-0 text-[15px] font-semibold tracking-tight text-[#14212d] sm:text-base">
               پێشانگای ئاشتی
             </span>
           </div>
@@ -298,16 +414,111 @@ export function AdminPanel({
             <button
               type="button"
               onClick={onLogout}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3 text-sm font-medium text-[#666666] transition-colors hover:bg-[#f5f5f5] hover:text-[#111111] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111] whitespace-nowrap shrink-0"
+              className="inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap shrink-0 rounded-full px-3 text-sm font-medium text-[#5f6b76] transition-colors hover:bg-[#f8f5f0] hover:text-[#14212d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b58a4d]"
             >
               <LogOut className="h-4 w-4 stroke-[1.75]" aria-hidden="true" />
               <span>دەرچوون</span>
             </button>
           </div>
         </div>
+        <div className="header-bronze-line h-px w-full" aria-hidden="true" />
       </header>
 
       <main className="pb-safe mx-auto w-full max-w-5xl px-4 py-8 sm:px-8 sm:py-10">
+        <section
+          aria-label="لۆگۆ"
+          className="mb-10 rounded-[24px] border border-[#ede8df] bg-[#fcfbf8] p-5 sm:p-6"
+        >
+          <div className="mb-5 flex items-center gap-2.5">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#966f38] ring-1 ring-inset ring-[#b58a4d]/25">
+              <ImageIcon className="h-4 w-4 stroke-[1.75]" aria-hidden="true" />
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold text-[#14212d]">لۆگۆ</h2>
+              <p className="text-xs text-[#5f6b76]">
+                ئەم وێنەیە وەک لۆگۆ لە گۆشەی سەرەوەی لای ڕاست دەردەکەوێت
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-col items-center gap-5 rounded-2xl border border-[#ede8df] bg-white p-5 sm:flex-row sm:items-center sm:gap-6">
+            <div className="relative h-[136px] w-[240px] shrink-0 p-[4px]">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute right-0 top-0 h-4 w-4 rounded-tr-[13px] border-r-[1.5px] border-t-[1.5px] border-[#966f38]/75"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute left-0 top-0 h-4 w-4 rounded-tl-[13px] border-l-[1.5px] border-t-[1.5px] border-[#966f38]/75"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-0 right-0 h-4 w-4 rounded-br-[13px] border-b-[1.5px] border-r-[1.5px] border-[#966f38]/75"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-0 left-0 h-4 w-4 rounded-bl-[13px] border-b-[1.5px] border-l-[1.5px] border-[#966f38]/75"
+              />
+              <div className="logo-bronze-frame h-full w-full rounded-[20px] p-[3px]">
+                <div className="h-full w-full rounded-[17px] bg-[#fffdfa] p-[3.5px] shadow-[inset_0_1px_3px_rgba(142,102,48,0.16)]">
+                  <div className="h-full w-full overflow-hidden rounded-[13.5px] bg-[#f8f5f0] ring-1 ring-inset ring-[#b58a4d]/45">
+                    <img
+                      src={activeLogoUrl || defaultLogoUrl}
+                      alt="پێشبینینی لۆگۆ"
+                      referrerPolicy="no-referrer"
+                      className="h-full w-full object-cover object-center"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <input
+              ref={logoInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              onChange={(e) => void handleUploadLogo(e.target.files)}
+              className="sr-only"
+              id="branding-logo-upload"
+            />
+
+            <div className="flex w-full flex-col items-center gap-2.5 sm:w-auto sm:items-start">
+              <button
+                type="button"
+                disabled={logoBusy}
+                onClick={() => logoInputRef.current?.click()}
+                className="inline-flex h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#14212d] px-6 text-sm font-medium text-white transition-colors hover:bg-[#1f3142] disabled:opacity-50 sm:w-auto"
+              >
+                <Upload className="h-4 w-4 stroke-[1.8]" aria-hidden="true" />
+                <span>{logoBusy ? 'باردەکرێت...' : 'گۆڕینی لۆگۆ'}</span>
+              </button>
+
+              {activeLogoUrl && (
+                <button
+                  type="button"
+                  disabled={logoBusy}
+                  onClick={() => void handleResetLogo()}
+                  className="inline-flex h-10 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#e5dfd5] bg-white px-5 text-xs font-medium text-[#5f6b76] transition-colors hover:border-[#b58a4d]/50 hover:text-[#14212d] disabled:opacity-50 sm:w-auto"
+                >
+                  <RotateCcw className="h-3.5 w-3.5 stroke-[1.75]" aria-hidden="true" />
+                  <span>گەڕاندنەوە بۆ سەرەتایی</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          {logoFeedback && (
+            <p
+              role={logoFeedback.type === 'error' ? 'alert' : 'status'}
+              className={`mt-4 text-xs font-medium ${
+                logoFeedback.type === 'error' ? 'text-[#b42318]' : 'text-[#14212d]'
+              }`}
+            >
+              {logoFeedback.text}
+            </p>
+          )}
+        </section>
+
         <section aria-label="زیادکردنی وێنەی نوێ" className="mb-12">
           <div
             onDragOver={(e) => {
@@ -318,17 +529,17 @@ export function AdminPanel({
             onDrop={handleDrop}
             className={`flex flex-col items-center justify-center rounded-[24px] border border-dashed px-6 py-11 text-center transition-all ${
               dragging
-                ? 'border-[#111111] bg-[#fafafa]'
-                : 'border-[#dcdcdc] bg-[#fcfcfc] hover:border-[#bdbdbd]'
+                ? 'border-[#b58a4d] bg-[#f8f5f0]'
+                : 'border-[#dfd7c9] bg-[#fcfbf8] hover:border-[#b58a4d]/70'
             }`}
           >
-            <div className="mb-3.5 flex h-12 w-12 items-center justify-center rounded-2xl border border-[#e8e8e8] bg-white text-[#111111] shadow-[0_4px_14px_rgba(0,0,0,0.03)]">
+            <div className="mb-3.5 flex h-12 w-12 items-center justify-center rounded-2xl border border-[#ede8df] bg-white text-[#966f38] shadow-[0_4px_14px_rgba(20,33,45,0.03)]">
               <ImagePlus className="h-5 w-5 stroke-[1.6]" aria-hidden="true" />
             </div>
-            <h1 className="text-base font-semibold text-[#111111]">
+            <h1 className="text-base font-semibold text-[#14212d]">
               زیادکردنی وێنەی کاڵا
             </h1>
-            <p className="mt-1 text-sm text-[#666666]">
+            <p className="mt-1 text-sm text-[#5f6b76]">
               وێنەیەک یان چەند وێنەیەک لە مۆبایل یان کۆمپیوتەر هەڵبژێرە
             </p>
 
@@ -347,7 +558,7 @@ export function AdminPanel({
                 type="button"
                 disabled={uploading}
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex h-11 items-center justify-center rounded-xl bg-[#111111] px-6 text-sm font-medium text-white transition-all hover:bg-[#262626] active:scale-[0.985] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111] whitespace-nowrap shrink-0"
+                className="inline-flex h-11 items-center justify-center whitespace-nowrap shrink-0 rounded-xl bg-[#14212d] px-6 text-sm font-medium text-white transition-all hover:bg-[#1f3142] active:scale-[0.985] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b58a4d]"
               >
                 {uploading ? 'باردەکرێت...' : 'هەڵبژاردنی وێنە'}
               </button>
@@ -359,7 +570,7 @@ export function AdminPanel({
                   setFeedback(null);
                   setShowUrlForm((prev) => !prev);
                 }}
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-[#dfdfdf] bg-white px-5 text-sm font-medium text-[#111111] transition-colors hover:border-[#c8c8c8] hover:bg-[#fafafa] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111] whitespace-nowrap shrink-0"
+                className="inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap shrink-0 rounded-xl border border-[#e5dfd5] bg-white px-5 text-sm font-medium text-[#14212d] transition-colors hover:border-[#b58a4d]/50 hover:bg-[#f8f5f0] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b58a4d]"
               >
                 <Link2 className="h-4 w-4 stroke-[1.7]" aria-hidden="true" />
                 <span>زیادکردن بە لینک</span>

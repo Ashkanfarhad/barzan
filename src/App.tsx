@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Lock, MessageCircle, Phone, X } from 'lucide-react';
-import type { AdminStatus, ContactInfo, ProductItem } from './types';
+import type { AdminStatus, BrandingInfo, ContactInfo, ProductItem } from './types';
 import { buildTelHref, buildWhatsAppHref } from './lib/passcode';
-import { BrandMark } from './components/BrandMark';
+import starterCoverBanner from './assets/images/showroom_cover_banner_1798294191407.jpg';
+import { BrandLogo } from './components/BrandLogo';
 import { ProductImage } from './components/ProductImage';
 import { Lightbox } from './components/Lightbox';
 import { AdminGate } from './components/AdminGate';
@@ -15,10 +16,17 @@ const DEFAULT_CONTACT: ContactInfo = {
   whatsapp: '07505634303',
 };
 
+const EMPTY_BRANDING: BrandingInfo = {
+  logoUrl: '',
+  bannerUrl: '',
+};
+
 export default function App() {
   const [view, setView] = useState<ViewMode>('catalog');
   const [products, setProducts] = useState<ProductItem[]>([]);
   const [contact, setContact] = useState<ContactInfo>(DEFAULT_CONTACT);
+  const [branding, setBranding] = useState<BrandingInfo>(EMPTY_BRANDING);
+  const [bannerFailed, setBannerFailed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
@@ -40,6 +48,7 @@ export default function App() {
       const data = (await response.json()) as {
         products?: ProductItem[];
         contact?: ContactInfo;
+        branding?: BrandingInfo;
       };
       setProducts(Array.isArray(data.products) ? data.products : []);
       setContact({
@@ -52,6 +61,11 @@ export default function App() {
             ? data.contact.whatsapp
             : DEFAULT_CONTACT.whatsapp,
       });
+      setBranding({
+        logoUrl: typeof data.branding?.logoUrl === 'string' ? data.branding.logoUrl : '',
+        bannerUrl: typeof data.branding?.bannerUrl === 'string' ? data.branding.bannerUrl : '',
+      });
+      setBannerFailed(false);
     } catch {
       setLoadError('نەتوانرا وێنەکان بار بکرێن، تکایە دووبارە هەوڵ بدەرەوە.');
     } finally {
@@ -122,8 +136,14 @@ export default function App() {
           token={adminToken}
           products={products}
           contact={contact}
+          branding={branding}
+          defaultLogoUrl={starterCoverBanner}
           onProductsChange={setProducts}
           onContactChange={setContact}
+          onBrandingChange={(next) => {
+            setBranding(next);
+            setBannerFailed(false);
+          }}
           onBack={closeAdmin}
           onLogout={() => void handleLogout()}
           onSessionExpired={handleSessionExpired}
@@ -164,6 +184,7 @@ export default function App() {
     return (
       <AdminGate
         status={adminStatus}
+        logoUrl={branding.logoUrl || branding.bannerUrl}
         onAuthenticated={(token) => {
           setAdminToken(token);
           setAdminStatus({
@@ -176,32 +197,73 @@ export default function App() {
     );
   }
 
+  const customLogoUrl = branding.logoUrl || branding.bannerUrl;
+  const headerSquareSrc = !bannerFailed && customLogoUrl ? customLogoUrl : starterCoverBanner;
+
   return (
     <div className="flex min-h-screen flex-col bg-white text-[#14212d]">
-      {/* Soft warm ivory top wash strictly behind the bronze emblem & tagline */}
+      {/* Soft warm ivory top wash with slightly larger bronze-framed square logo at top-right */}
       <div className="app-top-wash">
         <header className="pt-safe sticky top-0 z-30">
-          <div className="mx-auto grid h-[68px] max-w-6xl grid-cols-[44px_1fr_44px] items-center gap-2 px-3 sm:px-8">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/85 text-[#14212d] ring-1 ring-inset ring-[#b58a4d]/25 shadow-[0_2px_10px_-4px_rgba(142,102,48,0.18)]">
-              <BrandMark className="h-5 w-5" />
+          <div className="mx-auto grid max-w-6xl grid-cols-[132px_1fr_44px] items-center gap-2 px-3 py-3 sm:grid-cols-[216px_1fr_216px] sm:gap-4 sm:px-8 sm:py-4 lg:grid-cols-[258px_1fr_258px]">
+            {/* Top-right (RTL start) wider & taller luxury bronze-framed showroom logo */}
+            <div className="relative h-[96px] w-[132px] shrink-0 p-[3px] sm:h-[132px] sm:w-[216px] sm:p-[4px] lg:h-[144px] lg:w-[258px]">
+              {/* Delicate architectural corner accents */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute right-0 top-0 h-3 w-3 rounded-tr-[10px] border-r-[1.5px] border-t-[1.5px] border-[#966f38]/75 sm:h-4 sm:w-4 sm:rounded-tr-[13px]"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute left-0 top-0 h-3 w-3 rounded-tl-[10px] border-l-[1.5px] border-t-[1.5px] border-[#966f38]/75 sm:h-4 sm:w-4 sm:rounded-tl-[13px]"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-0 right-0 h-3 w-3 rounded-br-[10px] border-b-[1.5px] border-r-[1.5px] border-[#966f38]/75 sm:h-4 sm:w-4 sm:rounded-br-[13px]"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-0 left-0 h-3 w-3 rounded-bl-[10px] border-b-[1.5px] border-l-[1.5px] border-[#966f38]/75 sm:h-4 sm:w-4 sm:rounded-bl-[13px]"
+              />
+
+              <div className="logo-bronze-frame h-full w-full rounded-[16px] p-[2.5px] sm:rounded-[20px] sm:p-[3px]">
+                <div className="h-full w-full rounded-[13.5px] bg-[#fffdfa] p-[2.5px] shadow-[inset_0_1px_3px_rgba(142,102,48,0.16)] sm:rounded-[17px] sm:p-[3.5px]">
+                  <div className="h-full w-full overflow-hidden rounded-[11px] bg-[#f8f5f0] ring-1 ring-inset ring-[#b58a4d]/45 sm:rounded-[13.5px]">
+                    <img
+                      src={headerSquareSrc}
+                      alt="پێشانگای ئاشتی"
+                      referrerPolicy="no-referrer"
+                      loading="eager"
+                      onError={() => {
+                        if (!bannerFailed) {
+                          setBannerFailed(true);
+                        }
+                      }}
+                      className="h-full w-full object-cover object-center"
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
 
             <div className="flex justify-center">
-              <h1 className="inline-flex max-w-full items-center justify-center truncate whitespace-nowrap rounded-full border-[1.5px] border-[#b58a4d] bg-gradient-to-b from-[#fffdfa] to-[#f7f1e6] px-4 py-1.5 text-[16px] font-semibold tracking-tight text-[#14212d] shadow-[0_2px_12px_-2px_rgba(181,138,77,0.22)] sm:px-6 sm:text-[19px]">
+              <h1 className="inline-flex max-w-full items-center justify-center truncate whitespace-nowrap rounded-full border-[1.5px] border-[#b58a4d] bg-gradient-to-b from-[#fffdfa] to-[#f7f1e6] px-3.5 py-1.5 text-[15px] font-semibold tracking-tight text-[#14212d] shadow-[0_2px_12px_-2px_rgba(181,138,77,0.22)] sm:px-6 sm:text-[19px]">
                 پێشانگای ئاشتی
               </h1>
             </div>
 
-            <button
-              type="button"
-              onClick={openAdmin}
-              aria-label="بەشی ئەدمین"
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-2xl text-[#5f6b76] transition-all duration-150 hover:bg-white/80 hover:text-[#966f38] active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b58a4d]"
-            >
-              <Lock className="h-[18px] w-[18px] stroke-[1.75]" aria-hidden="true" />
-            </button>
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={openAdmin}
+                aria-label="بەشی ئەدمین"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-2xl text-[#5f6b76] transition-all duration-150 hover:bg-white/80 hover:text-[#966f38] active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b58a4d]"
+              >
+                <Lock className="h-[18px] w-[18px] stroke-[1.75]" aria-hidden="true" />
+              </button>
+            </div>
           </div>
-          <div className="header-bronze-line h-px w-full" aria-hidden="true" />
+          <div className="header-bronze-line mt-1 h-px w-full sm:mt-1.5" aria-hidden="true" />
         </header>
 
         <div className="mx-auto flex max-w-6xl items-center justify-center gap-2.5 px-4 pb-5 pt-4 text-center sm:gap-3.5 sm:pb-6 sm:pt-5">
@@ -317,7 +379,9 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-2 text-[#5f6b76]">
-            <BrandMark className="h-4 w-4 text-[#14212d]/80" />
+            <div className="flex h-6 w-6 items-center justify-center overflow-hidden rounded-lg">
+              <BrandLogo logoUrl={customLogoUrl} iconClassName="h-4 w-4 text-[#14212d]/80" />
+            </div>
             <span className="text-[13px] font-medium tracking-tight text-[#14212d]/85">
               پێشانگای ئاشتی
             </span>
@@ -372,6 +436,7 @@ export default function App() {
           products={products}
           activeIndex={lightboxIndex}
           whatsappNumber={contact.whatsapp || DEFAULT_CONTACT.whatsapp}
+          logoUrl={customLogoUrl}
           onClose={() => setLightboxIndex(null)}
           onNavigate={setLightboxIndex}
         />

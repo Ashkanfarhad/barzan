@@ -69,6 +69,23 @@ html {
     0 4px 12px -2px rgba(20, 33, 45, 0.08);
 }
 
+.logo-bronze-frame {
+  background: linear-gradient(
+    135deg,
+    #f3dfb6 0%,
+    #b58747 22%,
+    #825b28 40%,
+    #ecd29f 56%,
+    #a97c3e 78%,
+    #e5c68b 100%
+  );
+  box-shadow:
+    0 0 0 1px rgba(142, 102, 48, 0.34),
+    0 14px 30px -16px rgba(20, 33, 45, 0.32),
+    0 6px 18px -8px rgba(142, 102, 48, 0.42),
+    inset 0 1px 0 rgba(255, 250, 238, 0.7);
+}
+
 .app-top-wash {
   background:
     radial-gradient(ellipse 80% 90% at 50% 0%, rgba(246, 239, 226, 0.72) 0%, rgba(255, 255, 255, 0) 75%),

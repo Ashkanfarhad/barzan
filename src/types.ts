@@ -11,6 +11,11 @@ export interface ContactInfo {
   whatsapp: string;
 }
 
+export interface BrandingInfo {
+  logoUrl: string;
+  bannerUrl: string;
+}
+
 export interface AdminStatus {
   configured: boolean;
   source: 'env' | 'stored' | 'none';

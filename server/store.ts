@@ -1,17 +1,20 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import type { ContactInfo, ProductItem } from '../src/types.ts';
+import type { BrandingInfo, ContactInfo, ProductItem } from '../src/types.ts';
 import type { StoredPasscodeHash } from './auth.ts';
 import {
   getSupabaseConfig,
   supabaseAddProduct,
   supabaseDeleteProduct,
+  supabaseDeleteStorageFileByUrl,
   supabaseGetAdminPasscodeHash,
+  supabaseGetBrandingInfo,
   supabaseGetContactInfo,
   supabaseListProducts,
   supabaseReorderProducts,
   supabaseSaveAdminPasscodeHashAtomic,
+  supabaseSaveBrandingInfo,
   supabaseSaveContactInfo,
   supabaseUploadImage,
 } from './supabase.ts';
@@ -21,11 +24,17 @@ interface StoreData {
   products: ProductItem[];
   adminPasscodeHash: StoredPasscodeHash | null;
   contact?: ContactInfo;
+  branding?: BrandingInfo;
 }
 
 const DEFAULT_CONTACT: ContactInfo = {
   phone: '07505634303',
   whatsapp: '07505634303',
+};
+
+const DEFAULT_BRANDING: BrandingInfo = {
+  logoUrl: '',
+  bannerUrl: '',
 };
 
 const DATA_DIR = path.resolve(process.cwd(), 'data');
@@ -96,6 +105,7 @@ function readStore(): StoreData {
       products: [...SEED_PRODUCTS],
       adminPasscodeHash: null,
       contact: { ...DEFAULT_CONTACT },
+      branding: { ...DEFAULT_BRANDING },
     };
     writeStore(initial);
     return initial;
@@ -108,6 +118,10 @@ function readStore(): StoreData {
     contact: {
       phone: typeof parsed.contact?.phone === 'string' ? parsed.contact.phone : '',
       whatsapp: typeof parsed.contact?.whatsapp === 'string' ? parsed.contact.whatsapp : '',
+    },
+    branding: {
+      logoUrl: typeof parsed.branding?.logoUrl === 'string' ? parsed.branding.logoUrl : '',
+      bannerUrl: typeof parsed.branding?.bannerUrl === 'string' ? parsed.branding.bannerUrl : '',
     },
   };
 }
@@ -290,4 +304,71 @@ export async function saveContactInfo(contact: ContactInfo): Promise<ContactInfo
   };
   writeStore(store);
   return store.contact;
+}
+
+async function deleteUploadedAssetIfOwned(imageUrl: string): Promise<void> {
+  if (!imageUrl) {
+    return;
+  }
+  const sb = getSupabaseConfig();
+  if (sb) {
+    await supabaseDeleteStorageFileByUrl(sb, imageUrl);
+    return;
+  }
+  if (imageUrl.startsWith('/api/uploads/')) {
+    const filename = imageUrl.slice('/api/uploads/'.length);
+    const fullPath = resolveConfinedPath(UPLOADS_DIR, filename);
+    if (fullPath && fs.existsSync(fullPath)) {
+      fs.unlinkSync(fullPath);
+    }
+  }
+}
+
+export async function getBrandingInfo(): Promise<BrandingInfo> {
+  const sb = getSupabaseConfig();
+  if (sb) {
+    return supabaseGetBrandingInfo(sb);
+  }
+  if (IS_VERCEL) {
+    return { ...DEFAULT_BRANDING };
+  }
+  const stored = readStore().branding;
+  return {
+    logoUrl: typeof stored?.logoUrl === 'string' ? stored.logoUrl : '',
+    bannerUrl: typeof stored?.bannerUrl === 'string' ? stored.bannerUrl : '',
+  };
+}
+
+export async function saveBrandingInfo(next: BrandingInfo): Promise<BrandingInfo> {
+  const sb = getSupabaseConfig();
+  const normalized: BrandingInfo = {
+    logoUrl: typeof next.logoUrl === 'string' ? next.logoUrl : '',
+    bannerUrl: typeof next.bannerUrl === 'string' ? next.bannerUrl : '',
+  };
+
+  if (sb) {
+    const previous = await supabaseGetBrandingInfo(sb).catch(() => ({ ...DEFAULT_BRANDING }));
+    const saved = await supabaseSaveBrandingInfo(sb, normalized);
+    if (previous.logoUrl && previous.logoUrl !== saved.logoUrl) {
+      await deleteUploadedAssetIfOwned(previous.logoUrl).catch(() => undefined);
+    }
+    if (previous.bannerUrl && previous.bannerUrl !== saved.bannerUrl) {
+      await deleteUploadedAssetIfOwned(previous.bannerUrl).catch(() => undefined);
+    }
+    return saved;
+  }
+
+  assertLocalWriteAllowed();
+  const store = readStore();
+  const previous = store.branding ?? { ...DEFAULT_BRANDING };
+  store.branding = normalized;
+  writeStore(store);
+
+  if (previous.logoUrl && previous.logoUrl !== normalized.logoUrl) {
+    await deleteUploadedAssetIfOwned(previous.logoUrl).catch(() => undefined);
+  }
+  if (previous.bannerUrl && previous.bannerUrl !== normalized.bannerUrl) {
+    await deleteUploadedAssetIfOwned(previous.bannerUrl).catch(() => undefined);
+  }
+  return store.branding;
 }

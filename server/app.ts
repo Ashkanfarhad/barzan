@@ -17,10 +17,12 @@ import {
   addProduct,
   deleteProduct,
   getAdminPasscodeHash,
+  getBrandingInfo,
   getContactInfo,
   listProducts,
   reorderProducts,
   saveAdminPasscodeHashAtomic,
+  saveBrandingInfo,
   saveContactInfo,
   saveUploadedImageFile,
 } from './store.ts';
@@ -58,12 +60,16 @@ export function createApiApp(): express.Express {
     next();
   });
 
-  // Public: list product images and optional showroom contact numbers
+  // Public: list product images, showroom contact numbers, and custom branding
   app.get('/api/products', async (_req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     try {
-      const [products, contact] = await Promise.all([listProducts(), getContactInfo()]);
-      res.json({ products, contact });
+      const [products, contact, branding] = await Promise.all([
+        listProducts(),
+        getContactInfo(),
+        getBrandingInfo(),
+      ]);
+      res.json({ products, contact, branding });
     } catch (error) {
       console.error('Failed to list products:', error);
       res.status(500).json({ error: 'هەڵەیەک ڕوویدا لە هێنانی وێنەکان.' });
@@ -258,6 +264,55 @@ export function createApiApp(): express.Express {
     } catch (error) {
       console.error('Save contact error:', error);
       res.status(500).json({ error: 'هەڵەیەک ڕوویدا لە پاشەکەوتکردنی ژمارەکان.' });
+    }
+  });
+
+  // Protected: upload custom showroom logo or large cover banner
+  app.post('/api/admin/branding/upload', requireAdminAuth, async (req, res) => {
+    try {
+      const kind = req.body?.kind;
+      if (kind !== 'logo' && kind !== 'banner') {
+        res.status(400).json({ error: 'جۆری وێنەکە دروست نییە.' });
+        return;
+      }
+      const dataUrl = typeof req.body?.dataUrl === 'string' ? req.body.dataUrl : '';
+      const parsed = parseUploadedImage(dataUrl);
+      if (!parsed) {
+        res.status(400).json({
+          error: 'فایلەکە وێنەیەکی دروست نییە یان قەبارەکەی زیاترە لە ٨ مێگابایت.',
+        });
+        return;
+      }
+      const imageUrl = await saveUploadedImageFile(parsed.buffer, parsed.detected.ext);
+      const current = await getBrandingInfo();
+      const next =
+        kind === 'logo'
+          ? { ...current, logoUrl: imageUrl }
+          : { ...current, bannerUrl: imageUrl };
+      const branding = await saveBrandingInfo(next);
+      res.status(201).json({ branding });
+    } catch (error) {
+      console.error('Branding upload error:', error);
+      res.status(500).json({ error: 'هەڵەیەک ڕوویدا لە بارکردنی وێنەکە.' });
+    }
+  });
+
+  // Protected: clear custom logo or reset cover banner back to starter photo
+  app.delete('/api/admin/branding/:kind', requireAdminAuth, async (req, res) => {
+    try {
+      const kind = req.params.kind;
+      if (kind !== 'logo' && kind !== 'banner') {
+        res.status(400).json({ error: 'جۆری وێنەکە دروست نییە.' });
+        return;
+      }
+      const current = await getBrandingInfo();
+      const next =
+        kind === 'logo' ? { ...current, logoUrl: '' } : { ...current, bannerUrl: '' };
+      const branding = await saveBrandingInfo(next);
+      res.json({ branding });
+    } catch (error) {
+      console.error('Branding reset error:', error);
+      res.status(500).json({ error: 'هەڵەیەک ڕوویدا لە گەڕاندنەوەی وێنەکە.' });
     }
   });
 

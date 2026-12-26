@@ -399,3 +399,69 @@ export async function supabaseSaveContactInfo(
   }
   return contact;
 }
+
+export interface StoredBrandingInfo {
+  logoUrl: string;
+  bannerUrl: string;
+}
+
+export async function supabaseDeleteStorageFileByUrl(
+  config: SupabaseConfig,
+  imageUrl: string,
+): Promise<void> {
+  const storageFilename = extractStorageFilenameFromUrl(imageUrl, config);
+  if (!storageFilename) {
+    return;
+  }
+  const encodedBucket = encodeURIComponent(config.bucket);
+  await fetch(`${config.url}/storage/v1/object/${encodedBucket}/${storageFilename}`, {
+    method: 'DELETE',
+    headers: buildHeaders(config),
+  }).catch(() => undefined);
+}
+
+export async function supabaseGetBrandingInfo(
+  config: SupabaseConfig,
+): Promise<StoredBrandingInfo> {
+  const res = await fetch(
+    `${config.url}/rest/v1/app_settings?select=value&key=eq.branding_info&limit=1`,
+    { headers: buildHeaders(config) },
+  );
+  if (!res.ok) {
+    throw new Error(`Supabase branding read failed (${res.status})`);
+  }
+  const rows = (await res.json()) as Array<{ value: string }>;
+  if (!rows[0]?.value) {
+    return { logoUrl: '', bannerUrl: '' };
+  }
+  try {
+    const parsed = JSON.parse(rows[0].value) as Partial<StoredBrandingInfo>;
+    return {
+      logoUrl: typeof parsed.logoUrl === 'string' ? parsed.logoUrl : '',
+      bannerUrl: typeof parsed.bannerUrl === 'string' ? parsed.bannerUrl : '',
+    };
+  } catch {
+    return { logoUrl: '', bannerUrl: '' };
+  }
+}
+
+export async function supabaseSaveBrandingInfo(
+  config: SupabaseConfig,
+  branding: StoredBrandingInfo,
+): Promise<StoredBrandingInfo> {
+  const res = await fetch(`${config.url}/rest/v1/app_settings`, {
+    method: 'POST',
+    headers: buildHeaders(config, {
+      'Content-Type': 'application/json',
+      Prefer: 'resolution=merge-duplicates,return=minimal',
+    }),
+    body: JSON.stringify({
+      key: 'branding_info',
+      value: JSON.stringify(branding),
+    }),
+  });
+  if (!res.ok) {
+    throw new Error(`Supabase branding save failed (${res.status})`);
+  }
+  return branding;
+}

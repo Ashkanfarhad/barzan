@@ -26,11 +26,21 @@ function loadImage(dataUrl: string): Promise<HTMLImageElement> {
   });
 }
 
+export interface ImageCompressOptions {
+  maxDimension?: number;
+  preserveTransparency?: boolean;
+}
+
 /**
- * Resizes large camera images to at most 1400px and compresses them to WebP/JPEG
- * for fast uploads, Vercel serverless body-size compatibility, and minimal storage usage.
+ * Resizes large camera images to at most 1400px (or custom maxDimension) and compresses
+ * them to WebP/JPEG for fast uploads, Vercel serverless body-size compatibility, and minimal storage usage.
  */
-export async function prepareImageForUpload(file: File): Promise<string> {
+export async function prepareImageForUpload(
+  file: File,
+  options: ImageCompressOptions = {},
+): Promise<string> {
+  const maxDimension = options.maxDimension ?? MAX_DIMENSION;
+  const preserveTransparency = Boolean(options.preserveTransparency);
   const originalDataUrl = await readFileAsDataUrl(file);
 
   // Keep small files and animated GIFs untouched.
@@ -46,7 +56,7 @@ export async function prepareImageForUpload(file: File): Promise<string> {
       return originalDataUrl;
     }
 
-    const scale = Math.min(1, MAX_DIMENSION / Math.max(width, height));
+    const scale = Math.min(1, maxDimension / Math.max(width, height));
     const targetW = Math.max(1, Math.round(width * scale));
     const targetH = Math.max(1, Math.round(height * scale));
 
@@ -58,14 +68,21 @@ export async function prepareImageForUpload(file: File): Promise<string> {
       return originalDataUrl;
     }
 
-    // Paint pure white underneath so transparent PNGs blend cleanly into the white catalog.
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, targetW, targetH);
+    // Preserve alpha channel for transparent PNG/WebP logos; otherwise blend onto crisp white.
+    if (!preserveTransparency) {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, targetW, targetH);
+    }
     ctx.drawImage(img, 0, 0, targetW, targetH);
 
     const webp = canvas.toDataURL('image/webp', JPEG_QUALITY);
     if (webp.startsWith('data:image/webp;base64,')) {
       return webp.length < originalDataUrl.length ? webp : originalDataUrl;
+    }
+
+    if (preserveTransparency && file.type === 'image/png') {
+      const png = canvas.toDataURL('image/png');
+      return png.length < originalDataUrl.length ? png : originalDataUrl;
     }
 
     const jpeg = canvas.toDataURL('image/jpeg', JPEG_QUALITY);

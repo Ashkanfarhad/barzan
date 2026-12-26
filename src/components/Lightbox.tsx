@@ -2,13 +2,14 @@ import { useEffect, useRef } from 'react';
 import { ChevronLeft, ChevronRight, MessageCircle, X } from 'lucide-react';
 import type { ProductItem } from '../types';
 import { buildProductWhatsAppHref, toKurdishDigits } from '../lib/passcode';
-import { BrandMark } from './BrandMark';
+import { BrandLogo } from './BrandLogo';
 import { ProductImage } from './ProductImage';
 
 interface LightboxProps {
   products: ProductItem[];
   activeIndex: number;
   whatsappNumber: string;
+  logoUrl?: string;
   onClose: () => void;
   onNavigate: (nextIndex: number) => void;
 }
@@ -17,6 +18,7 @@ export function Lightbox({
   products,
   activeIndex,
   whatsappNumber,
+  logoUrl,
   onClose,
   onNavigate,
 }: LightboxProps) {
@@ -80,8 +82,8 @@ export function Lightbox({
     >
       <div className="app-top-wash shrink-0">
         <div className="pt-safe mx-auto grid h-[68px] w-full max-w-6xl grid-cols-[44px_1fr_44px] items-center gap-2 px-3 sm:px-8">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#f8f5f0] text-[#14212d] ring-1 ring-inset ring-[#b58a4d]/20">
-            <BrandMark className="h-5 w-5" />
+          <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-2xl bg-white/90 p-1 text-[#14212d] ring-1 ring-inset ring-[#b58a4d]/25">
+            <BrandLogo logoUrl={logoUrl} iconClassName="h-5 w-5" />
           </div>
 
           <div className="flex justify-center">
