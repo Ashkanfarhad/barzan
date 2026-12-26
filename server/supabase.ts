@@ -51,10 +51,14 @@ export function normalizeSupabaseUrl(raw: string | undefined): string | null {
   }
 }
 
+function cleanEnvValue(raw: string | undefined): string {
+  return (raw ?? '').trim().replace(/^["']|["']$/g, '').trim();
+}
+
 export function getSupabaseConfig(env: NodeJS.ProcessEnv = process.env): SupabaseConfig | null {
-  const url = normalizeSupabaseUrl(env.SUPABASE_URL);
-  const secretKey = (env.SUPABASE_SECRET_KEY || env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
-  const rawBucket = (env.SUPABASE_STORAGE_BUCKET || 'product-images').trim();
+  const url = normalizeSupabaseUrl(cleanEnvValue(env.SUPABASE_URL));
+  const secretKey = cleanEnvValue(env.SUPABASE_SECRET_KEY || env.SUPABASE_SERVICE_ROLE_KEY);
+  const rawBucket = cleanEnvValue(env.SUPABASE_STORAGE_BUCKET) || 'product-images';
   const bucket = /^[a-z0-9][a-z0-9._-]{0,62}$/i.test(rawBucket) ? rawBucket : 'product-images';
   if (!url || !secretKey) {
     return null;
@@ -84,12 +88,24 @@ export function extractStorageFilenameFromUrl(
   return isSafeUploadFilename(filename) ? filename : null;
 }
 
-function buildHeaders(config: SupabaseConfig, extra: Record<string, string> = {}): Record<string, string> {
-  return {
+export function buildSupabaseHeaders(
+  config: SupabaseConfig,
+  extra: Record<string, string> = {},
+): Record<string, string> {
+  const headers: Record<string, string> = {
     apikey: config.secretKey,
-    Authorization: `Bearer ${config.secretKey}`,
     ...extra,
   };
+  // Modern Supabase secret keys (sb_secret_...) are NOT JWTs and are rejected
+  // if sent in Authorization: Bearer. Only attach Bearer for legacy JWT keys.
+  if (!config.secretKey.startsWith('sb_')) {
+    headers.Authorization = `Bearer ${config.secretKey}`;
+  }
+  return headers;
+}
+
+function buildHeaders(config: SupabaseConfig, extra: Record<string, string> = {}): Record<string, string> {
+  return buildSupabaseHeaders(config, extra);
 }
 
 async function ensureSeeded(
@@ -331,4 +347,55 @@ export async function supabaseSaveAdminPasscodeHashAtomic(
     throw new Error(`Supabase passcode save failed (${res.status})`);
   }
   return true;
+}
+
+export interface StoredContactInfo {
+  phone: string;
+  whatsapp: string;
+}
+
+export async function supabaseGetContactInfo(
+  config: SupabaseConfig,
+): Promise<StoredContactInfo> {
+  const res = await fetch(
+    `${config.url}/rest/v1/app_settings?select=value&key=eq.contact_info&limit=1`,
+    { headers: buildHeaders(config) },
+  );
+  if (!res.ok) {
+    throw new Error(`Supabase contact read failed (${res.status})`);
+  }
+  const rows = (await res.json()) as Array<{ value: string }>;
+  if (!rows[0]?.value) {
+    return { phone: '', whatsapp: '' };
+  }
+  try {
+    const parsed = JSON.parse(rows[0].value) as Partial<StoredContactInfo>;
+    return {
+      phone: typeof parsed.phone === 'string' ? parsed.phone : '',
+      whatsapp: typeof parsed.whatsapp === 'string' ? parsed.whatsapp : '',
+    };
+  } catch {
+    return { phone: '', whatsapp: '' };
+  }
+}
+
+export async function supabaseSaveContactInfo(
+  config: SupabaseConfig,
+  contact: StoredContactInfo,
+): Promise<StoredContactInfo> {
+  const res = await fetch(`${config.url}/rest/v1/app_settings`, {
+    method: 'POST',
+    headers: buildHeaders(config, {
+      'Content-Type': 'application/json',
+      Prefer: 'resolution=merge-duplicates,return=minimal',
+    }),
+    body: JSON.stringify({
+      key: 'contact_info',
+      value: JSON.stringify(contact),
+    }),
+  });
+  if (!res.ok) {
+    throw new Error(`Supabase contact save failed (${res.status})`);
+  }
+  return contact;
 }

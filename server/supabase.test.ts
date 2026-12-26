@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  buildSupabaseHeaders,
   extractStorageFilenameFromUrl,
   getSupabaseConfig,
   mapSupabaseRowToProduct,
@@ -29,6 +30,24 @@ test('getSupabaseConfig supports SUPABASE_SECRET_KEY and falls back to null when
     secretKey: 'test-placeholder',
     bucket: 'product-images',
   });
+});
+
+test('buildSupabaseHeaders omits Authorization Bearer for sb_secret_ keys and keeps it for legacy JWT keys', () => {
+  const modernHeaders = buildSupabaseHeaders({
+    url: 'https://demo.supabase.co',
+    secretKey: 'sb_secret_example_placeholder',
+    bucket: 'product-images',
+  });
+  assert.equal(modernHeaders.apikey, 'sb_secret_example_placeholder');
+  assert.equal('Authorization' in modernHeaders, false);
+
+  const legacyHeaders = buildSupabaseHeaders({
+    url: 'https://demo.supabase.co',
+    secretKey: 'eyJhbGciOiJIUzI1NiJ9.legacy.sig',
+    bucket: 'product-images',
+  });
+  assert.equal(legacyHeaders.apikey, 'eyJhbGciOiJIUzI1NiJ9.legacy.sig');
+  assert.equal(legacyHeaders.Authorization, 'Bearer eyJhbGciOiJIUzI1NiJ9.legacy.sig');
 });
 
 test('mapSupabaseRowToProduct converts snake_case row to ProductItem', () => {

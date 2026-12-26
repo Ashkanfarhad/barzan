@@ -7,10 +7,12 @@
 :root {
   color-scheme: light;
   --surface-canvas: #ffffff;
-  --surface-subtle: #f7f7f7;
-  --border-hairline: #eaeaea;
-  --ink-primary: #111111;
-  --ink-secondary: #595959;
+  --surface-warm: #f8f5f0;
+  --border-hairline: #ede8df;
+  --ink-primary: #14212d;
+  --ink-secondary: #5f6b76;
+  --accent-bronze: #b58a4d;
+  --accent-bronze-deep: #966f38;
 }
 
 html,
@@ -25,24 +27,91 @@ body,
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Smooth momentum scrolling and clean overscroll for app-like feel */
 html {
   scroll-behavior: smooth;
   overscroll-behavior-y: contain;
 }
 
-/* Respect safe areas on mobile devices */
 .pb-safe {
-  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
 }
 
 .pt-safe {
   padding-top: env(safe-area-inset-top);
 }
 
+.header-bronze-line {
+  background: linear-gradient(
+    90deg,
+    rgba(237, 232, 223, 0.55) 0%,
+    rgba(181, 138, 77, 0.55) 50%,
+    rgba(237, 232, 223, 0.55) 100%
+  );
+}
+
+.product-bronze-frame {
+  background: linear-gradient(
+    135deg,
+    #dfbf87 0%,
+    #b18345 28%,
+    #ecd4a6 52%,
+    #8e6630 78%,
+    #cfa668 100%
+  );
+  box-shadow:
+    0 12px 28px -16px rgba(142, 102, 48, 0.42),
+    0 2px 8px -2px rgba(20, 33, 45, 0.06);
+}
+
+.product-bronze-frame:hover {
+  box-shadow:
+    0 20px 42px -16px rgba(142, 102, 48, 0.55),
+    0 4px 12px -2px rgba(20, 33, 45, 0.08);
+}
+
+.app-top-wash {
+  background:
+    radial-gradient(ellipse 80% 90% at 50% 0%, rgba(246, 239, 226, 0.72) 0%, rgba(255, 255, 255, 0) 75%),
+    linear-gradient(180deg, #fbf7f0 0%, #fdfbf8 58%, #ffffff 100%);
+}
+
+@keyframes galleryFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-gallery-item {
+  animation: galleryFadeUp 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes lightboxReveal {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-lightbox-reveal {
+  animation: lightboxReveal 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  .animate-gallery-item,
+  .animate-lightbox-reveal {
+    animation: none;
   }
   *,
   *::before,

@@ -1,7 +1,7 @@
 {
-  "name": "فرۆشگای بیناسازی",
-  "short_name": "بیناسازی",
-  "description": "کەتەلۆگی سپی و سادەی کاڵاکانی بیناسازی.",
+  "name": "پێشانگای ئاشتی",
+  "short_name": "ئاشتی",
+  "description": "پێشانگای ئاشتی — کەتەلۆگی سپی و سادەی کاڵاکانی بیناسازی.",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait",

@@ -1,10 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  buildTelHref,
+  buildWhatsAppHref,
   isValidImageUrl,
   isValidPasscodeFormat,
   moveItem,
   normalizePasscode,
+  sanitizeContactNumber,
   toKurdishDigits,
 } from './passcode';
 
@@ -46,4 +49,15 @@ test('moveItem swaps items cleanly without mutating original array', () => {
   assert.deepEqual(moveItem(original, 0, -1), ['a', 'b', 'c']);
   assert.deepEqual(moveItem(original, 2, 1), ['a', 'b', 'c']);
   assert.deepEqual(original, ['a', 'b', 'c']);
+});
+
+test('contact helpers normalize Kurdish digits and reject invalid or short inputs', () => {
+  assert.equal(sanitizeContactNumber('+٩٦٤ ٧٥٠-١٢٣ ٤٥٦٧'), '+9647501234567');
+  assert.equal(sanitizeContactNumber('07501234567'), '07501234567');
+  assert.equal(sanitizeContactNumber('12345'), '');
+  assert.equal(buildTelHref('0750 123 4567'), 'tel:07501234567');
+  assert.equal(buildTelHref('javascript:alert(1)'), null);
+  assert.equal(buildWhatsAppHref('+964 750 123 4567'), 'https://wa.me/9647501234567');
+  assert.equal(buildWhatsAppHref('009647501234567'), 'https://wa.me/9647501234567');
+  assert.equal(buildWhatsAppHref('abc'), null);
 });

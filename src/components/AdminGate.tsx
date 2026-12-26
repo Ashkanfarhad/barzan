@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { ArrowRight, Delete } from 'lucide-react';
 import type { AdminStatus } from '../types';
 import { isValidPasscodeFormat, normalizePasscode } from '../lib/passcode';
+import { BrandMark } from './BrandMark';
 
 interface AdminGateProps {
   status: AdminStatus;
@@ -69,31 +70,39 @@ export function AdminGate({ status, onAuthenticated, onBack }: AdminGateProps) {
   };
 
   return (
-    <div className="min-h-screen bg-white text-[#111111]">
-      <header className="pt-safe sticky top-0 z-20 flex h-14 items-center justify-between border-b border-[#f0f0f0] bg-white px-3 sm:px-6">
-        <button
-          type="button"
-          onClick={onBack}
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-lg px-2 text-sm font-medium text-[#111111] transition-colors hover:bg-[#f5f5f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111] whitespace-nowrap shrink-0"
-        >
-          <ArrowRight className="h-5 w-5 stroke-[1.75]" aria-hidden="true" />
-          <span>گەڕانەوە</span>
-        </button>
-        <span className="text-sm font-semibold text-[#111111] whitespace-nowrap shrink-0">
-          بەشی ئەدمین
-        </span>
-        <div className="w-[88px] shrink-0" aria-hidden="true" />
+    <div className="min-h-screen bg-white text-[#14212d]">
+      <header className="pt-safe sticky top-0 z-20 bg-white/95 backdrop-blur-md">
+        <div className="mx-auto grid h-[68px] max-w-6xl grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 sm:px-8">
+          <div className="flex justify-start">
+            <button
+              type="button"
+              onClick={onBack}
+              className="inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap shrink-0 rounded-full px-3 text-sm font-medium text-[#14212d] transition-colors hover:bg-[#f8f5f0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b58a4d]"
+            >
+              <ArrowRight className="h-4.5 w-4.5 stroke-[1.75]" aria-hidden="true" />
+              <span>گەڕانەوە</span>
+            </button>
+          </div>
+          <span className="inline-flex items-center justify-center whitespace-nowrap shrink-0 rounded-full border-[1.5px] border-[#b58a4d] bg-gradient-to-b from-[#fffdfa] to-[#f7f1e6] px-4 py-1 text-[15px] font-semibold tracking-tight text-[#14212d] shadow-[0_2px_10px_-2px_rgba(181,138,77,0.2)] sm:px-5 sm:text-[17px]">
+            پێشانگای ئاشتی
+          </span>
+          <div aria-hidden="true" />
+        </div>
+        <div className="header-bronze-line h-px w-full" aria-hidden="true" />
       </header>
 
-      <main className="mx-auto flex min-h-[calc(100vh-3.5rem)] w-full max-w-sm flex-col justify-center px-6 py-10">
-        <div className="mb-8 text-center">
-          <h1 className="text-2xl font-semibold tracking-tight text-[#111111]">
-            {isSetupMode ? 'دیاریکردنی کۆدی ئەدمین' : 'چوونە ژوورەوەی ئەدمین'}
+      <main className="mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-[360px] flex-col justify-center px-6 py-10">
+        <div className="mb-8 flex flex-col items-center text-center">
+          <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#f8f5f0] text-[#14212d] ring-1 ring-inset ring-[#b58a4d]/25">
+            <BrandMark className="h-6 w-6" />
+          </div>
+          <h1 className="text-2xl font-semibold tracking-tight text-[#14212d]">
+            {isSetupMode ? 'دیاریکردنی کۆدی ئەدمین' : 'بەشی ئەدمین'}
           </h1>
-          <p className="mt-2 text-sm leading-6 text-[#595959]">
+          <p className="mt-2 text-sm leading-6 text-[#5f6b76]">
             {isSetupMode
-              ? 'بۆ یەکەم جار کۆدێک دابنێ بۆ چوونە ژوورەوە (بۆ نموونە ١٢١٢).'
-              : 'کۆدی ئەدمین بنووسە بۆ زیادکردن یان لابردنی وێنەکان.'}
+              ? 'بۆ یەکەم جار کۆدێک دابنێ (بۆ نموونە ١٢١٢).'
+              : 'کۆدی ئەدمین بنووسە بۆ بەڕێوەبردنی وێنەکان.'}
           </p>
         </div>
 
@@ -115,31 +124,23 @@ export function AdminGate({ status, onAuthenticated, onBack }: AdminGateProps) {
               }}
               placeholder={isSetupMode ? '١٢١٢' : '••••'}
               autoFocus
-              className="h-14 w-full rounded-xl border border-[#e0e0e0] bg-white pe-4 ps-[calc(1rem+0.25em)] text-center text-2xl font-medium tracking-[0.25em] text-[#111111] tabular-nums placeholder:tracking-[0.25em] placeholder:text-[#b5b5b5] focus:border-[#111111] focus:outline-none"
+              className="h-14 w-full rounded-2xl border border-[#e5dfd5] bg-[#fcfbf8] pe-4 ps-[calc(1rem+0.28em)] text-center text-2xl font-medium tracking-[0.28em] text-[#14212d] tabular-nums transition-colors placeholder:tracking-[0.28em] placeholder:text-[#c7bfb2] focus:border-[#b58a4d] focus:bg-white focus:outline-none"
             />
           </div>
 
           {error && (
-            <p
-              role="alert"
-              className="text-center text-sm font-medium text-[#b42318]"
-            >
+            <p role="alert" className="text-center text-sm font-medium text-[#b42318]">
               {error}
             </p>
           )}
 
-          {/* Thumb-friendly numeric keypad for app-like entry */}
-          <div
-            className="grid grid-cols-3 gap-2 pt-2"
-            dir="ltr"
-            aria-label="ژمارەکان"
-          >
+          <div className="grid grid-cols-3 gap-2.5 pt-2" dir="ltr" aria-label="ژمارەکان">
             {KEYPAD_KEYS.map((digit) => (
               <button
                 key={digit}
                 type="button"
                 onClick={() => appendDigit(digit)}
-                className="flex h-14 items-center justify-center rounded-xl border border-[#efefef] bg-white text-xl font-medium text-[#111111] transition-colors hover:bg-[#f7f7f7] active:bg-[#ededed] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
+                className="flex h-14 items-center justify-center rounded-2xl border border-[#ede8df] bg-white text-xl font-medium text-[#14212d] shadow-[0_2px_8px_rgba(20,33,45,0.025)] transition-all hover:border-[#b58a4d]/50 hover:bg-[#f8f5f0] active:scale-[0.97] active:bg-[#f1ece2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b58a4d]"
               >
                 {digit}
               </button>
@@ -150,14 +151,14 @@ export function AdminGate({ status, onAuthenticated, onBack }: AdminGateProps) {
                 setError('');
                 setPasscode('');
               }}
-              className="flex h-14 items-center justify-center rounded-xl border border-[#efefef] bg-white text-sm font-medium text-[#595959] transition-colors hover:bg-[#f7f7f7] active:bg-[#ededed] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
+              className="flex h-14 items-center justify-center rounded-2xl border border-[#ede8df] bg-white text-xs font-medium text-[#5f6b76] transition-all hover:border-[#b58a4d]/50 hover:bg-[#f8f5f0] hover:text-[#14212d] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b58a4d]"
             >
               پاککردنەوە
             </button>
             <button
               type="button"
               onClick={() => appendDigit('٠')}
-              className="flex h-14 items-center justify-center rounded-xl border border-[#efefef] bg-white text-xl font-medium text-[#111111] transition-colors hover:bg-[#f7f7f7] active:bg-[#ededed] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
+              className="flex h-14 items-center justify-center rounded-2xl border border-[#ede8df] bg-white text-xl font-medium text-[#14212d] shadow-[0_2px_8px_rgba(20,33,45,0.025)] transition-all hover:border-[#b58a4d]/50 hover:bg-[#f8f5f0] active:scale-[0.97] active:bg-[#f1ece2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b58a4d]"
             >
               ٠
             </button>
@@ -165,16 +166,16 @@ export function AdminGate({ status, onAuthenticated, onBack }: AdminGateProps) {
               type="button"
               onClick={removeLastDigit}
               aria-label="سڕینەوەی دوایین ژمارە"
-              className="flex h-14 items-center justify-center rounded-xl border border-[#efefef] bg-white text-[#111111] transition-colors hover:bg-[#f7f7f7] active:bg-[#ededed] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
+              className="flex h-14 items-center justify-center rounded-2xl border border-[#ede8df] bg-white text-[#14212d] transition-all hover:border-[#b58a4d]/50 hover:bg-[#f8f5f0] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b58a4d]"
             >
-              <Delete className="h-5 w-5 stroke-[1.75]" aria-hidden="true" />
+              <Delete className="h-5 w-5 stroke-[1.7]" aria-hidden="true" />
             </button>
           </div>
 
           <button
             type="submit"
             disabled={submitting}
-            className="mt-2 flex h-12 w-full items-center justify-center rounded-xl bg-[#111111] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#2a2a2a] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
+            className="mt-3 flex h-12 w-full items-center justify-center rounded-2xl bg-[#14212d] px-6 text-sm font-semibold text-white transition-all hover:bg-[#1f3142] active:scale-[0.99] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b58a4d]"
           >
             {submitting
               ? 'چاوەڕوان بە...'

@@ -91,3 +91,47 @@ export function moveItem<T>(items: T[], index: number, delta: -1 | 1): T[] {
   copy.splice(targetIndex, 0, item);
   return copy;
 }
+
+/**
+ * Sanitizes a phone or WhatsApp number by normalizing Kurdish/Persian digits
+ * and stripping formatting characters while keeping an optional leading '+'.
+ */
+export function sanitizeContactNumber(raw: unknown): string {
+  if (typeof raw !== 'string') {
+    return '';
+  }
+  const normalized = normalizePasscode(raw);
+  const trimmed = normalized.trim();
+  if (!trimmed) {
+    return '';
+  }
+  const hasPlus = trimmed.startsWith('+');
+  const digitsOnly = trimmed.replace(/\D/g, '').slice(0, 15);
+  if (digitsOnly.length < 7) {
+    return '';
+  }
+  return hasPlus ? `+${digitsOnly}` : digitsOnly;
+}
+
+/**
+ * Builds a safe tel: href from a user-configured phone number, or null if invalid.
+ */
+export function buildTelHref(raw: string): string | null {
+  const cleaned = sanitizeContactNumber(raw);
+  return cleaned ? `tel:${cleaned}` : null;
+}
+
+/**
+ * Builds a safe WhatsApp wa.me URL from a configured number, or null if invalid.
+ */
+export function buildWhatsAppHref(raw: string): string | null {
+  const cleaned = sanitizeContactNumber(raw);
+  if (!cleaned) {
+    return null;
+  }
+  const digits = cleaned.replace(/^\+/, '').replace(/^00/, '');
+  if (digits.length < 7) {
+    return null;
+  }
+  return `https://wa.me/${digits}`;
+}

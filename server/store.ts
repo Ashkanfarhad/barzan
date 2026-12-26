@@ -1,16 +1,18 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import type { ProductItem } from '../src/types.ts';
+import type { ContactInfo, ProductItem } from '../src/types.ts';
 import type { StoredPasscodeHash } from './auth.ts';
 import {
   getSupabaseConfig,
   supabaseAddProduct,
   supabaseDeleteProduct,
   supabaseGetAdminPasscodeHash,
+  supabaseGetContactInfo,
   supabaseListProducts,
   supabaseReorderProducts,
   supabaseSaveAdminPasscodeHashAtomic,
+  supabaseSaveContactInfo,
   supabaseUploadImage,
 } from './supabase.ts';
 import { resolveConfinedPath } from './validation.ts';
@@ -18,7 +20,10 @@ import { resolveConfinedPath } from './validation.ts';
 interface StoreData {
   products: ProductItem[];
   adminPasscodeHash: StoredPasscodeHash | null;
+  contact?: ContactInfo;
 }
+
+const DEFAULT_CONTACT: ContactInfo = { phone: '', whatsapp: '' };
 
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 export const UPLOADS_DIR = path.resolve(DATA_DIR, 'uploads');
@@ -87,6 +92,7 @@ function readStore(): StoreData {
     const initial: StoreData = {
       products: [...SEED_PRODUCTS],
       adminPasscodeHash: null,
+      contact: { ...DEFAULT_CONTACT },
     };
     writeStore(initial);
     return initial;
@@ -96,13 +102,28 @@ function readStore(): StoreData {
   return {
     products: Array.isArray(parsed.products) ? parsed.products : [...SEED_PRODUCTS],
     adminPasscodeHash: parsed.adminPasscodeHash ?? null,
+    contact: {
+      phone: typeof parsed.contact?.phone === 'string' ? parsed.contact.phone : '',
+      whatsapp: typeof parsed.contact?.whatsapp === 'string' ? parsed.contact.whatsapp : '',
+    },
   };
+}
+
+const IS_VERCEL = Boolean(process.env.VERCEL);
+
+function assertLocalWriteAllowed(): void {
+  if (IS_VERCEL) {
+    throw new Error('SUPABASE_NOT_CONFIGURED');
+  }
 }
 
 export async function listProducts(): Promise<ProductItem[]> {
   const sb = getSupabaseConfig();
   if (sb) {
     return supabaseListProducts(sb, SEED_PRODUCTS);
+  }
+  if (IS_VERCEL) {
+    return [...SEED_PRODUCTS];
   }
   const store = readStore();
   return [...store.products].sort((a, b) => a.sortOrder - b.sortOrder);
@@ -113,6 +134,7 @@ export async function addProduct(imageUrl: string, alt: string): Promise<Product
   if (sb) {
     return supabaseAddProduct(sb, imageUrl, alt);
   }
+  assertLocalWriteAllowed();
   const store = readStore();
   const shifted = store.products.map((item) => ({
     ...item,
@@ -138,6 +160,7 @@ export async function saveUploadedImageFile(
   if (sb) {
     return supabaseUploadImage(sb, buffer, ext);
   }
+  assertLocalWriteAllowed();
   ensureDirectories();
   const filename = `${crypto.randomUUID()}.${ext}`;
   const fullPath = resolveConfinedPath(UPLOADS_DIR, filename);
@@ -153,6 +176,7 @@ export async function deleteProduct(id: string): Promise<boolean> {
   if (sb) {
     return supabaseDeleteProduct(sb, id);
   }
+  assertLocalWriteAllowed();
   const store = readStore();
   const target = store.products.find((item) => item.id === id);
   if (!target) {
@@ -179,6 +203,7 @@ export async function reorderProducts(orderedIds: string[]): Promise<ProductItem
   if (sb) {
     return supabaseReorderProducts(sb, orderedIds, SEED_PRODUCTS);
   }
+  assertLocalWriteAllowed();
   const store = readStore();
   const byId = new Map(store.products.map((item) => [item.id, item]));
   const reordered: ProductItem[] = [];
@@ -207,6 +232,9 @@ export async function getAdminPasscodeHash(): Promise<StoredPasscodeHash | null>
   if (sb) {
     return supabaseGetAdminPasscodeHash(sb);
   }
+  if (IS_VERCEL) {
+    return null;
+  }
   return readStore().adminPasscodeHash;
 }
 
@@ -217,6 +245,7 @@ export async function saveAdminPasscodeHashAtomic(
   if (sb) {
     return supabaseSaveAdminPasscodeHashAtomic(sb, passcodeHash);
   }
+  assertLocalWriteAllowed();
   const store = readStore();
   if (store.adminPasscodeHash) {
     return false;
@@ -224,4 +253,30 @@ export async function saveAdminPasscodeHashAtomic(
   store.adminPasscodeHash = passcodeHash;
   writeStore(store);
   return true;
+}
+
+export async function getContactInfo(): Promise<ContactInfo> {
+  const sb = getSupabaseConfig();
+  if (sb) {
+    return supabaseGetContactInfo(sb);
+  }
+  if (IS_VERCEL) {
+    return { ...DEFAULT_CONTACT };
+  }
+  return readStore().contact ?? { ...DEFAULT_CONTACT };
+}
+
+export async function saveContactInfo(contact: ContactInfo): Promise<ContactInfo> {
+  const sb = getSupabaseConfig();
+  if (sb) {
+    return supabaseSaveContactInfo(sb, contact);
+  }
+  assertLocalWriteAllowed();
+  const store = readStore();
+  store.contact = {
+    phone: contact.phone,
+    whatsapp: contact.whatsapp,
+  };
+  writeStore(store);
+  return store.contact;
 }

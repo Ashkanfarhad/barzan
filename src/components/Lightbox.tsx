@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import type { ProductItem } from '../types';
+import { toKurdishDigits } from '../lib/passcode';
+import { BrandMark } from './BrandMark';
 import { ProductImage } from './ProductImage';
 
 interface LightboxProps {
@@ -14,6 +16,7 @@ export function Lightbox({ products, activeIndex, onClose, onNavigate }: Lightbo
   const touchStartX = useRef<number | null>(null);
   const current = products[activeIndex];
   const hasMultiple = products.length > 1;
+  const showDots = hasMultiple && products.length <= 12;
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -23,7 +26,6 @@ export function Lightbox({ products, activeIndex, onClose, onNavigate }: Lightbo
       if (event.key === 'Escape') {
         onClose();
       } else if (event.key === 'ArrowLeft' && hasMultiple) {
-        // In RTL, ArrowLeft advances to the next item visually.
         onNavigate((activeIndex + 1) % products.length);
       } else if (event.key === 'ArrowRight' && hasMultiple) {
         onNavigate((activeIndex - 1 + products.length) % products.length);
@@ -66,36 +68,57 @@ export function Lightbox({ products, activeIndex, onClose, onNavigate }: Lightbo
         }
       }}
     >
-      <div className="pt-safe flex h-14 shrink-0 items-center justify-end px-3 sm:px-6">
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="داخستن"
-          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-[#111111] transition-colors hover:bg-[#f3f3f3] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
-        >
-          <X className="h-6 w-6 stroke-[1.75]" aria-hidden="true" />
-        </button>
+      <div className="app-top-wash shrink-0">
+        <div className="pt-safe mx-auto grid h-[68px] w-full max-w-6xl grid-cols-[44px_1fr_44px] items-center gap-2 px-3 sm:px-8">
+          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#f8f5f0] text-[#14212d] ring-1 ring-inset ring-[#b58a4d]/20">
+            <BrandMark className="h-5 w-5" />
+          </div>
+
+          <div className="flex justify-center">
+            <span className="inline-flex max-w-full items-center justify-center truncate whitespace-nowrap rounded-full border-[1.5px] border-[#b58a4d] bg-gradient-to-b from-[#fffdfa] to-[#f7f1e6] px-4 py-1 text-[15px] font-semibold tracking-tight text-[#14212d] shadow-[0_2px_10px_-2px_rgba(181,138,77,0.2)] sm:px-5 sm:text-[17px]">
+              پێشانگای ئاشتی
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="داخستن"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-[#ede8df] bg-white text-[#14212d] transition-colors hover:border-[#b58a4d]/50 hover:bg-[#f8f5f0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b58a4d]"
+          >
+            <X className="h-5 w-5 stroke-[1.7]" aria-hidden="true" />
+          </button>
+        </div>
+        <div className="header-bronze-line h-px w-full" aria-hidden="true" />
       </div>
 
-      <div className="relative flex flex-1 items-center justify-center overflow-hidden px-4 pb-10 sm:px-16">
+      <div className="relative flex flex-1 items-center justify-center overflow-hidden px-4 py-6 sm:px-20">
         {hasMultiple && (
           <button
             type="button"
             onClick={goPrev}
             aria-label="وێنەی پێشوو"
-            className="absolute right-2 top-1/2 z-10 inline-flex min-h-[44px] min-w-[44px] -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#111111] transition-colors hover:bg-[#f3f3f3] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111] sm:right-6"
+            className="absolute right-3 top-1/2 z-10 inline-flex min-h-[44px] min-w-[44px] -translate-y-1/2 items-center justify-center rounded-full border border-[#ede8df] bg-white/95 text-[#14212d] shadow-[0_6px_20px_rgba(20,33,45,0.06)] transition-all hover:border-[#b58a4d]/55 hover:bg-[#f8f5f0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b58a4d] sm:right-8"
           >
-            <ChevronRight className="h-6 w-6 stroke-[1.75]" aria-hidden="true" />
+            <ChevronRight className="h-5 w-5 stroke-[1.7]" aria-hidden="true" />
           </button>
         )}
 
-        <div className="flex h-full max-h-[80vh] w-full max-w-4xl items-center justify-center">
-          <ProductImage
-            src={current.imageUrl}
-            alt={current.alt}
-            priority
-            className="transition-opacity duration-200"
-          />
+        {/* Matching brushed-bronze frame around the enlarged image */}
+        <div
+          key={current.id}
+          className="animate-lightbox-reveal product-bronze-frame aspect-square w-[min(86vw,60vh,520px)] rounded-[24px] p-[3px] sm:rounded-[30px] sm:p-[3.5px]"
+        >
+          <div className="h-full w-full rounded-[21px] bg-white p-[5px] sm:rounded-[26.5px] sm:p-[7px]">
+            <div className="h-full w-full overflow-hidden rounded-[16px] bg-white ring-1 ring-inset ring-[#b58a4d]/25 sm:rounded-[20px]">
+              <ProductImage
+                src={current.imageUrl}
+                alt={current.alt}
+                priority
+                className="object-contain"
+              />
+            </div>
+          </div>
         </div>
 
         {hasMultiple && (
@@ -103,12 +126,52 @@ export function Lightbox({ products, activeIndex, onClose, onNavigate }: Lightbo
             type="button"
             onClick={goNext}
             aria-label="وێنەی دواتر"
-            className="absolute left-2 top-1/2 z-10 inline-flex min-h-[44px] min-w-[44px] -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-[#111111] transition-colors hover:bg-[#f3f3f3] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111] sm:left-6"
+            className="absolute left-3 top-1/2 z-10 inline-flex min-h-[44px] min-w-[44px] -translate-y-1/2 items-center justify-center rounded-full border border-[#ede8df] bg-white/95 text-[#14212d] shadow-[0_6px_20px_rgba(20,33,45,0.06)] transition-all hover:border-[#b58a4d]/55 hover:bg-[#f8f5f0] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b58a4d] sm:left-8"
           >
-            <ChevronLeft className="h-6 w-6 stroke-[1.75]" aria-hidden="true" />
+            <ChevronLeft className="h-5 w-5 stroke-[1.7]" aria-hidden="true" />
           </button>
         )}
       </div>
+
+      {hasMultiple && (
+        <div className="pb-safe flex shrink-0 flex-col items-center justify-center gap-2 pb-6">
+          {showDots ? (
+            <div
+              className="flex items-center justify-center gap-2"
+              role="tablist"
+              aria-label="هەڵبژاردنی وێنە"
+            >
+              {products.map((item, idx) => {
+                const isActive = idx === activeIndex;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    aria-label={`وێنەی ${toKurdishDigits(idx + 1)}`}
+                    onClick={() => onNavigate(idx)}
+                    className={`h-2 rounded-full transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b58a4d] ${
+                      isActive
+                        ? 'w-6 bg-[#b58a4d]'
+                        : 'w-2 bg-[#dfd7c9] hover:bg-[#c5a370]'
+                    }`}
+                  />
+                );
+              })}
+            </div>
+          ) : (
+            <div
+              className="flex items-center justify-center gap-1.5 text-[13px] font-medium text-[#5f6b76] tabular-nums"
+              dir="ltr"
+            >
+              <span className="text-[#14212d]">{toKurdishDigits(activeIndex + 1)}</span>
+              <span className="text-[#b58a4d]" aria-hidden="true">/</span>
+              <span>{toKurdishDigits(products.length)}</span>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

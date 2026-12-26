@@ -6,6 +6,11 @@ export interface ProductItem {
   createdAt: string;
 }
 
+export interface ContactInfo {
+  phone: string;
+  whatsapp: string;
+}
+
 export interface AdminStatus {
   configured: boolean;
   source: 'env' | 'stored' | 'none';

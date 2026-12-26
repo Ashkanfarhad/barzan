@@ -17,9 +17,11 @@ import {
   addProduct,
   deleteProduct,
   getAdminPasscodeHash,
+  getContactInfo,
   listProducts,
   reorderProducts,
   saveAdminPasscodeHashAtomic,
+  saveContactInfo,
   saveUploadedImageFile,
 } from './store.ts';
 import {
@@ -29,7 +31,7 @@ import {
   sanitizeAltText,
   sanitizeExternalImageUrl,
 } from './validation.ts';
-import { isValidPasscodeFormat } from '../src/lib/passcode.ts';
+import { isValidPasscodeFormat, sanitizeContactNumber } from '../src/lib/passcode.ts';
 
 function getEnvPasscode(): string {
   return (process.env.ADMIN_PASSCODE ?? '').trim();
@@ -56,11 +58,12 @@ export function createApiApp(): express.Express {
     next();
   });
 
-  // Public: list product images
+  // Public: list product images and optional showroom contact numbers
   app.get('/api/products', async (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
     try {
-      const products = await listProducts();
-      res.json({ products });
+      const [products, contact] = await Promise.all([listProducts(), getContactInfo()]);
+      res.json({ products, contact });
     } catch (error) {
       console.error('Failed to list products:', error);
       res.status(500).json({ error: 'هەڵەیەک ڕوویدا لە هێنانی وێنەکان.' });
@@ -82,6 +85,7 @@ export function createApiApp(): express.Express {
 
   // Admin status (never exposes any secret or hash)
   app.get('/api/admin/status', async (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
     try {
       const envCode = getEnvPasscode();
       if (envCode) {
@@ -231,6 +235,29 @@ export function createApiApp(): express.Express {
     } catch (error) {
       console.error('Reorder error:', error);
       res.status(500).json({ error: 'هەڵەیەک ڕوویدا لە گۆڕینی ڕیزبەندی.' });
+    }
+  });
+
+  // Protected: update optional phone / WhatsApp contact info
+  app.patch('/api/admin/contact', requireAdminAuth, async (req, res) => {
+    try {
+      const rawPhone = typeof req.body?.phone === 'string' ? req.body.phone.trim() : '';
+      const rawWhatsapp = typeof req.body?.whatsapp === 'string' ? req.body.whatsapp.trim() : '';
+      const phone = rawPhone ? sanitizeContactNumber(rawPhone) : '';
+      const whatsapp = rawWhatsapp ? sanitizeContactNumber(rawWhatsapp) : '';
+      if (rawPhone && !phone) {
+        res.status(400).json({ error: 'ژمارەی تەلەفۆن دروست نییە.' });
+        return;
+      }
+      if (rawWhatsapp && !whatsapp) {
+        res.status(400).json({ error: 'ژمارەی واتساپ دروست نییە.' });
+        return;
+      }
+      const contact = await saveContactInfo({ phone, whatsapp });
+      res.json({ contact });
+    } catch (error) {
+      console.error('Save contact error:', error);
+      res.status(500).json({ error: 'هەڵەیەک ڕوویدا لە پاشەکەوتکردنی ژمارەکان.' });
     }
   });
 
