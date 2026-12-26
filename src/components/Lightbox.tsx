@@ -1,18 +1,25 @@
 import { useEffect, useRef } from 'react';
-import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, MessageCircle, X } from 'lucide-react';
 import type { ProductItem } from '../types';
-import { toKurdishDigits } from '../lib/passcode';
+import { buildProductWhatsAppHref, toKurdishDigits } from '../lib/passcode';
 import { BrandMark } from './BrandMark';
 import { ProductImage } from './ProductImage';
 
 interface LightboxProps {
   products: ProductItem[];
   activeIndex: number;
+  whatsappNumber: string;
   onClose: () => void;
   onNavigate: (nextIndex: number) => void;
 }
 
-export function Lightbox({ products, activeIndex, onClose, onNavigate }: LightboxProps) {
+export function Lightbox({
+  products,
+  activeIndex,
+  whatsappNumber,
+  onClose,
+  onNavigate,
+}: LightboxProps) {
   const touchStartX = useRef<number | null>(null);
   const current = products[activeIndex];
   const hasMultiple = products.length > 1;
@@ -45,6 +52,9 @@ export function Lightbox({ products, activeIndex, onClose, onNavigate }: Lightbo
 
   const goPrev = () => onNavigate((activeIndex - 1 + products.length) % products.length);
   const goNext = () => onNavigate((activeIndex + 1) % products.length);
+
+  const origin = typeof window !== 'undefined' ? window.location.origin : '';
+  const whatsappProductHref = buildProductWhatsAppHref(whatsappNumber, current, origin);
 
   return (
     <div
@@ -92,7 +102,7 @@ export function Lightbox({ products, activeIndex, onClose, onNavigate }: Lightbo
         <div className="header-bronze-line h-px w-full" aria-hidden="true" />
       </div>
 
-      <div className="relative flex flex-1 items-center justify-center overflow-hidden px-4 py-6 sm:px-20">
+      <div className="relative flex flex-1 items-center justify-center overflow-hidden px-4 py-4 sm:px-20 sm:py-6">
         {hasMultiple && (
           <button
             type="button"
@@ -107,7 +117,7 @@ export function Lightbox({ products, activeIndex, onClose, onNavigate }: Lightbo
         {/* Matching brushed-bronze frame around the enlarged image */}
         <div
           key={current.id}
-          className="animate-lightbox-reveal product-bronze-frame aspect-square w-[min(86vw,60vh,520px)] rounded-[24px] p-[3px] sm:rounded-[30px] sm:p-[3.5px]"
+          className="animate-lightbox-reveal product-bronze-frame aspect-square w-[min(72vw,54vh,490px)] rounded-[22px] p-[3px] sm:w-[min(80vw,54vh,490px)] sm:rounded-[30px] sm:p-[3.5px]"
         >
           <div className="h-full w-full rounded-[21px] bg-white p-[5px] sm:rounded-[26.5px] sm:p-[7px]">
             <div className="h-full w-full overflow-hidden rounded-[16px] bg-white ring-1 ring-inset ring-[#b58a4d]/25 sm:rounded-[20px]">
@@ -133,9 +143,21 @@ export function Lightbox({ products, activeIndex, onClose, onNavigate }: Lightbo
         )}
       </div>
 
-      {hasMultiple && (
-        <div className="pb-safe flex shrink-0 flex-col items-center justify-center gap-2 pb-6">
-          {showDots ? (
+      <div className="pb-safe flex shrink-0 flex-col items-center justify-center gap-4 px-4 pb-6 pt-1">
+        {whatsappProductHref && (
+          <a
+            href={whatsappProductHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-[48px] items-center justify-center gap-2.5 whitespace-nowrap rounded-full border border-[#b58a4d]/45 bg-[#14212d] px-7 text-sm font-medium text-white shadow-[0_10px_26px_-10px_rgba(20,33,45,0.42)] transition-all duration-150 hover:bg-[#1d2f40] active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b58a4d]"
+          >
+            <MessageCircle className="h-[18px] w-[18px] stroke-[1.9] text-[#4ade80]" aria-hidden="true" />
+            <span>زانیاری لە واتساپ</span>
+          </a>
+        )}
+
+        {hasMultiple &&
+          (showDots ? (
             <div
               className="flex items-center justify-center gap-2"
               role="tablist"
@@ -169,9 +191,8 @@ export function Lightbox({ products, activeIndex, onClose, onNavigate }: Lightbo
               <span className="text-[#b58a4d]" aria-hidden="true">/</span>
               <span>{toKurdishDigits(products.length)}</span>
             </div>
-          )}
-        </div>
-      )}
+          ))}
+      </div>
     </div>
   );
 }

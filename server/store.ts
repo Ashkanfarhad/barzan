@@ -23,7 +23,10 @@ interface StoreData {
   contact?: ContactInfo;
 }
 
-const DEFAULT_CONTACT: ContactInfo = { phone: '', whatsapp: '' };
+const DEFAULT_CONTACT: ContactInfo = {
+  phone: '07505634303',
+  whatsapp: '07505634303',
+};
 
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 export const UPLOADS_DIR = path.resolve(DATA_DIR, 'uploads');
@@ -258,12 +261,20 @@ export async function saveAdminPasscodeHashAtomic(
 export async function getContactInfo(): Promise<ContactInfo> {
   const sb = getSupabaseConfig();
   if (sb) {
-    return supabaseGetContactInfo(sb);
+    const saved = await supabaseGetContactInfo(sb);
+    return {
+      phone: saved.phone || DEFAULT_CONTACT.phone,
+      whatsapp: saved.whatsapp || DEFAULT_CONTACT.whatsapp,
+    };
   }
   if (IS_VERCEL) {
     return { ...DEFAULT_CONTACT };
   }
-  return readStore().contact ?? { ...DEFAULT_CONTACT };
+  const stored = readStore().contact;
+  return {
+    phone: stored?.phone || DEFAULT_CONTACT.phone,
+    whatsapp: stored?.whatsapp || DEFAULT_CONTACT.whatsapp,
+  };
 }
 
 export async function saveContactInfo(contact: ContactInfo): Promise<ContactInfo> {

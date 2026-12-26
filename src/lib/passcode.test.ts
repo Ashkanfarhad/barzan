@@ -1,12 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  buildProductWhatsAppHref,
   buildTelHref,
   buildWhatsAppHref,
   isValidImageUrl,
   isValidPasscodeFormat,
   moveItem,
   normalizePasscode,
+  resolveShareableImageUrl,
   sanitizeContactNumber,
   toKurdishDigits,
 } from './passcode';
@@ -53,11 +55,32 @@ test('moveItem swaps items cleanly without mutating original array', () => {
 
 test('contact helpers normalize Kurdish digits and reject invalid or short inputs', () => {
   assert.equal(sanitizeContactNumber('+٩٦٤ ٧٥٠-١٢٣ ٤٥٦٧'), '+9647501234567');
-  assert.equal(sanitizeContactNumber('07501234567'), '07501234567');
+  assert.equal(sanitizeContactNumber('07505634303'), '07505634303');
   assert.equal(sanitizeContactNumber('12345'), '');
-  assert.equal(buildTelHref('0750 123 4567'), 'tel:07501234567');
+  assert.equal(buildTelHref('0750 563 4303'), 'tel:07505634303');
   assert.equal(buildTelHref('javascript:alert(1)'), null);
-  assert.equal(buildWhatsAppHref('+964 750 123 4567'), 'https://wa.me/9647501234567');
-  assert.equal(buildWhatsAppHref('009647501234567'), 'https://wa.me/9647501234567');
+  assert.equal(buildWhatsAppHref('07505634303'), 'https://wa.me/9647505634303');
+  assert.equal(buildWhatsAppHref('+964 750 563 4303'), 'https://wa.me/9647505634303');
+  assert.equal(buildWhatsAppHref('009647505634303'), 'https://wa.me/9647505634303');
   assert.equal(buildWhatsAppHref('abc'), null);
+});
+
+test('buildProductWhatsAppHref includes resolved image link and Kurdish inquiry text', () => {
+  assert.equal(
+    resolveShareableImageUrl('/api/uploads/test.jpg', 'https://froshga-barzan.vercel.app/'),
+    'https://froshga-barzan.vercel.app/api/uploads/test.jpg',
+  );
+  assert.equal(resolveShareableImageUrl('data:image/png;base64,abc', 'https://example.com'), null);
+
+  const href = buildProductWhatsAppHref(
+    '07505634303',
+    { imageUrl: 'https://cdn.example.com/item.jpg', alt: 'کاشی' },
+    'https://froshga-barzan.vercel.app',
+  );
+  assert.ok(href);
+  assert.ok(href.startsWith('https://wa.me/9647505634303?text='));
+  const decoded = decodeURIComponent(href.split('?text=')[1] ?? '');
+  assert.ok(decoded.includes('پێشانگای ئاشتی'));
+  assert.ok(decoded.includes('کاشی'));
+  assert.ok(decoded.includes('https://cdn.example.com/item.jpg'));
 });

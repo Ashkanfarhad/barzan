@@ -10,12 +10,15 @@ import { AdminPanel } from './components/AdminPanel';
 
 type ViewMode = 'catalog' | 'admin';
 
-const EMPTY_CONTACT: ContactInfo = { phone: '', whatsapp: '' };
+const DEFAULT_CONTACT: ContactInfo = {
+  phone: '07505634303',
+  whatsapp: '07505634303',
+};
 
 export default function App() {
   const [view, setView] = useState<ViewMode>('catalog');
   const [products, setProducts] = useState<ProductItem[]>([]);
-  const [contact, setContact] = useState<ContactInfo>(EMPTY_CONTACT);
+  const [contact, setContact] = useState<ContactInfo>(DEFAULT_CONTACT);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
@@ -40,8 +43,14 @@ export default function App() {
       };
       setProducts(Array.isArray(data.products) ? data.products : []);
       setContact({
-        phone: typeof data.contact?.phone === 'string' ? data.contact.phone : '',
-        whatsapp: typeof data.contact?.whatsapp === 'string' ? data.contact.whatsapp : '',
+        phone:
+          typeof data.contact?.phone === 'string' && data.contact.phone
+            ? data.contact.phone
+            : DEFAULT_CONTACT.phone,
+        whatsapp:
+          typeof data.contact?.whatsapp === 'string' && data.contact.whatsapp
+            ? data.contact.whatsapp
+            : DEFAULT_CONTACT.whatsapp,
       });
     } catch {
       setLoadError('نەتوانرا وێنەکان بار بکرێن، تکایە دووبارە هەوڵ بدەرەوە.');
@@ -362,6 +371,7 @@ export default function App() {
         <Lightbox
           products={products}
           activeIndex={lightboxIndex}
+          whatsappNumber={contact.whatsapp || DEFAULT_CONTACT.whatsapp}
           onClose={() => setLightboxIndex(null)}
           onNavigate={setLightboxIndex}
         />

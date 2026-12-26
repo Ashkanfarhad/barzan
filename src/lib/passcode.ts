@@ -122,16 +122,66 @@ export function buildTelHref(raw: string): string | null {
 }
 
 /**
- * Builds a safe WhatsApp wa.me URL from a configured number, or null if invalid.
+ * Builds a safe WhatsApp wa.me URL from a configured number and optional message.
+ * Automatically converts local Iraqi 07XXXXXXXXX numbers to 9647XXXXXXXXX.
  */
-export function buildWhatsAppHref(raw: string): string | null {
+export function buildWhatsAppHref(raw: string, message?: string): string | null {
   const cleaned = sanitizeContactNumber(raw);
   if (!cleaned) {
     return null;
   }
-  const digits = cleaned.replace(/^\+/, '').replace(/^00/, '');
+  let digits = cleaned.replace(/^\+/, '').replace(/^00/, '');
+  if (/^07\d{9}$/.test(digits)) {
+    digits = `964${digits.slice(1)}`;
+  }
   if (digits.length < 7) {
     return null;
   }
-  return `https://wa.me/${digits}`;
+  const base = `https://wa.me/${digits}`;
+  if (typeof message === 'string' && message.trim()) {
+    return `${base}?text=${encodeURIComponent(message.trim())}`;
+  }
+  return base;
+}
+
+/**
+ * Resolves a product image URL to an absolute http(s) URL suitable for sharing in WhatsApp.
+ */
+export function resolveShareableImageUrl(imageUrl: string, origin: string): string | null {
+  if (typeof imageUrl !== 'string') {
+    return null;
+  }
+  const trimmed = imageUrl.trim();
+  if (!trimmed) {
+    return null;
+  }
+  if (/^https?:\/\//i.test(trimmed)) {
+    return trimmed;
+  }
+  if (trimmed.startsWith('/') && typeof origin === 'string' && /^https?:\/\//i.test(origin.trim())) {
+    const cleanOrigin = origin.trim().replace(/\/+$/, '');
+    return `${cleanOrigin}${trimmed}`;
+  }
+  return null;
+}
+
+/**
+ * Builds a pre-filled WhatsApp inquiry URL referencing the selected product image and name.
+ */
+export function buildProductWhatsAppHref(
+  whatsappNumber: string,
+  product: { imageUrl: string; alt?: string },
+  origin = '',
+): string | null {
+  const shareUrl = resolveShareableImageUrl(product.imageUrl, origin);
+  const label = typeof product.alt === 'string' && product.alt.trim() ? product.alt.trim() : '';
+  const lines = [
+    label
+      ? `سڵاو، تکایە زانیاریم دەوێت لەسەر ئەم کاڵایە (${label}) لە پێشانگای ئاشتی:`
+      : 'سڵاو، تکایە زانیاریم دەوێت لەسەر ئەم کاڵایە لە پێشانگای ئاشتی:',
+  ];
+  if (shareUrl) {
+    lines.push(shareUrl);
+  }
+  return buildWhatsAppHref(whatsappNumber, lines.join('\n'));
 }
